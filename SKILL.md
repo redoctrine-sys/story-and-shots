@@ -44,6 +44,14 @@ Output is a single `shot_plan.json` contract, gated by
 `scripts/rencana_cek.py` (`lint` must pass before footage-finder sees it).
 Worked example: `references/contoh-st-helens.md`.
 
+Documentary mode also plans **rhythm and motion** (§3a of
+`references/mode-dokumenter.md`): each shot carries `gerak` (diam / kamera /
+isi / bangun / parallax) and `peran_ritme` (biasa / hold / montase); maps and
+schemas default to being built in step with narration (`bangun`), and static
+is legal only with a written reason. PETA-GERAK / SKEMA-GERAK are [T]
+(hypotheses, not yet proven in a production that passed G-HUMAN); classes,
+devices and lint are proven on St. Helens. (perbaikan C2/A1-A3-A4, 2026-12-03)
+
 ## Rules that don't bend
 
 - **Story first, prompts second.** A shot list written before any generation

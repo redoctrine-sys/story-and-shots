@@ -30,6 +30,10 @@ konsisten dan tidak kembali pada event-event berikutnya; di rencana ini
 setiap beat RANGKAIAN sesudah pengenalan wajib memuatnya, dan lint
 menegakkannya.
 
+## Ritme & gerak (perbaikan C2/A1-A3-A4, 2026-12-03)
+
+Berkas JSON-nya kini `"versi_skema": 2` dengan `gerak`, `peran_ritme`, dan kartu beat per shot (§3a mode-dokumenter). Ritmenya tetap jujur seragam — 11 shot, 3,6–10,0 dtk, rata-rata 6,6 dtk, p90/p10 ≈ 2,3 — dan videonya terlalu pendek (<300 dtk) untuk target hold/montase; contoh ini mendemonstrasikan kolomnya, bukan ritme bimodal yang dituju, dan lint hanya memberi peringatan `gerak-kosong`/`ritme-seragam` bila ambangnya terlampaui.
+
 ## Bukti lint
 
 Contoh benar:

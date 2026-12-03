@@ -5,7 +5,10 @@ Subperintah:
   lint   <shot_plan.json>   validasi rencana shot terhadap skema + aturan kejujuran kelas visual
   skema                     cetak ringkasan skema kontrak shot_plan.json
 
-Hanya stdlib. Kontrak dan aturan lengkapnya di `references/mode-dokumenter.md`.
+Hanya stdlib. Ritme & gerak (perbaikan C2/A1-A3-A4, 2026-12-03): pelanggaran gerak-tak-sah,
+diam-tanpa-alasan, beat-card-kosong, ilustrasi-tanpa-label-brief (hanya bila "versi_skema": 2); peringatan
+(sementara, jadi pelanggaran setelah kalibrasi) ritme-seragam, tanpa-hold,
+tanpa-montase, diam-dominan, gerak-kosong, kartu-beruntun. Kontrak dan aturan lengkapnya di `references/mode-dokumenter.md`.
 Lint ini GERBANG, bukan penasihat: pelanggaran = GAGAL (exit 1), rencana tidak
 boleh turun ke footage-finder sebelum LOLOS. Jalankan dengan
 `python3 -I scripts/rencana_cek.py lint <berkas>`.
@@ -14,9 +17,13 @@ import argparse
 import json
 import sys
 
-JENIS_BEAT = ["LOKASI", "DATA", "RANGKAIAN", "ADEGAN", "TOKOH", "DOKUMEN"]
+JENIS_BEAT = ["LOKASI", "PERJALANAN", "DATA", "RANGKAIAN", "ADEGAN", "TOKOH", "DOKUMEN"]  # PERJALANAN (perbaikan C2/A1-A3-A4, 2026-12-03)
 KELAS = ["FOOTAGE", "POTONGAN-VIDEO", "ARSIP-STILL", "POTONGAN-KORAN",
          "ARTEFAK-DATA", "PETA", "SKEMA", "ILUSTRASI-GENERATE", "ANIMASI"]
+# Ritme & gerak (perbaikan C2/A1-A3-A4, 2026-12-03) — kosakata sama dengan video-creator.
+GERAK = ["diam", "kamera", "isi", "bangun", "parallax"]
+PERAN_RITME = ["biasa", "hold", "montase"]
+
 RUTE = ["cari", "arsip", "berkas-asli", "buat", "generate"]
 RUTE_ASLI = ["cari", "arsip", "berkas-asli"]  # rute yang mengantarkan berkas yang sudah ada
 
@@ -32,6 +39,15 @@ SKEMA_SHOT = {
     "durasi": "angka > 0 — anggaran durasi shot (detik)",
     "alasan_penyimpangan": "string bila kelas menyimpang dari bawaan jenis beat-nya; selain itu null/kosong",
     "catatan": "string bebas (opsional)",
+    "gerak": "opsional: diam | kamera | isi | bangun | parallax (nilai lain = pelanggaran gerak-tak-sah)",
+    "peran_ritme": "opsional: biasa | hold | montase (nilai lain = pelanggaran gerak-tak-sah)",
+    "alasan_diam": "wajib (tak kosong) bila kelas PETA/SKEMA ber-gerak=diam, selain itu opsional",
+    "benda_bergerak_utama": "kartu beat: apa yang bergerak; wajib bila durasi >= 8 dan versi_skema == 2",
+    "keadaan_awal_akhir": "kartu beat: keadaan awal -> akhir; wajib bila durasi >= 8 dan versi_skema == 2",
+    "label_layar": "teks label ILUSTRASI di layar; wajib non-kosong bila kelas ILUSTRASI-GENERATE dan versi_skema == 2 (perbaikan C6/A1, 2026-12-03)",
+    "brief": "brief gambar (klaim_narasi + yang TIDAK boleh diklaim); wajib non-kosong bila kelas ILUSTRASI-GENERATE dan versi_skema == 2 (perbaikan C6/A1, 2026-12-03)",
+    "aset_ref": "opsional: id/path aset yang dimaksud; aset sama muncul di >2 shot = pelanggaran aset-ulang kecuali shot ke-3+ ber-crop_detail (perbaikan C3/A5, 2026-12-03)",
+    "crop_detail": "opsional: crop/detail yang jelas berbeda dari pemakaian lain aset yang sama + klaim_narasi berbeda; wajib pada shot ke-3+ pemakai aset_ref yang sama (perbaikan C3/A5, 2026-12-03)",
 }
 
 
@@ -134,6 +150,36 @@ def lint(path):
                   f"beat LOKASI berkelas {kelas} tanpa alasan_penyimpangan — peta adalah bawaan pertama untuk beat lokasi; "
                   "menyimpang boleh, alasannya wajib tertulis")
 
+        if jenis == "PERJALANAN" and kelas in KELAS and kelas != "PETA" and not alasan:
+            salah(sid, "lokasi-bukan-peta",
+                  f"beat PERJALANAN berkelas {kelas} tanpa alasan_penyimpangan — peta (route animation) adalah bawaan; "
+                  "menyimpang boleh, alasannya wajib tertulis")
+
+        # Ritme & gerak (perbaikan C2/A1-A3-A4, 2026-12-03)
+        gerak = s.get("gerak")
+        if gerak is not None and gerak not in GERAK:
+            salah(sid, "gerak-tak-sah", f"gerak {gerak!r} tidak dikenal (pilihan: {', '.join(GERAK)})")
+        peran = s.get("peran_ritme")
+        if peran is not None and peran not in PERAN_RITME:
+            salah(sid, "gerak-tak-sah", f"peran_ritme {peran!r} tidak dikenal (pilihan: {', '.join(PERAN_RITME)})")
+        if gerak == "diam" and kelas in ("PETA", "SKEMA", "ILUSTRASI-GENERATE") and not (s.get("alasan_diam") or "").strip():
+            salah(sid, "diam-tanpa-alasan",
+                  f"kelas {kelas} ber-gerak=diam tanpa alasan_diam — peta/skema/ilustrasi statis hanya sah dengan alasan tertulis "
+                  "(bawaan: PETA/SKEMA gerak=bangun, ILUSTRASI gerak=parallax)")
+        # Kartu beat: hanya untuk rencana versi_skema 2 supaya rencana lama tidak rusak.
+        if plan.get("versi_skema") == 2 and isinstance(dur, (int, float)) and not isinstance(dur, bool) and dur >= 8:
+            kosong = [k for k in ("benda_bergerak_utama", "keadaan_awal_akhir") if not (str(s.get(k) or "")).strip()]
+            if kosong:
+                salah(sid, "beat-card-kosong",
+                      f"durasi {dur} dtk >= 8 tanpa kartu beat lengkap — kolom kosong: {', '.join(kosong)}")
+
+        # (perbaikan C6/A1, 2026-12-03) Standar eksekusi ILUSTRASI: label_layar + brief; hanya versi_skema 2.
+        if plan.get("versi_skema") == 2 and kelas == "ILUSTRASI-GENERATE":
+            kosong = [k for k in ("label_layar", "brief") if not (str(s.get(k) or "")).strip()]
+            if kosong:
+                salah(sid, "ilustrasi-tanpa-label-brief",
+                      f"kelas ILUSTRASI-GENERATE tanpa kolom wajib: {', '.join(kosong)} — lihat Standar eksekusi ILUSTRASI (mode-dokumenter.md)")
+
         pr = s.get("perangkat")
         if pr is not None:
             if not isinstance(pr, dict) or not pr.get("ref"):
@@ -185,6 +231,30 @@ def lint(path):
                   f"beat RANGKAIAN sesudah perangkat timeline ({', '.join(aktif)}) diperkenalkan tidak memuat kemunculannya — "
                   "diagram rangkaian wajib kembali dengan progres pada setiap beat event baru")
 
+    # --- anggaran tampil aset (perbaikan C3/A5, 2026-12-03) ---
+    # Aset (aset_ref sama) maksimal 2 shot; shot ke-3+ wajib crop_detail tak kosong DAN klaim_narasi
+    # berbeda dari pemakai lain aset itu. Perangkat berulang terdaftar (shot ber-perangkat atau
+    # aset_ref = id perangkat) dikecualikan karena sudah terdaftar.
+    id_perangkat = {d.get("id") for d in perangkat if isinstance(d, dict)}
+    pakai = {}
+    for s in shots:
+        if not isinstance(s, dict):
+            continue
+        ar = s.get("aset_ref")
+        if not isinstance(ar, str) or not ar.strip() or isinstance(s.get("perangkat"), dict) or ar in id_perangkat:
+            continue
+        pakai.setdefault(ar.strip(), []).append(s)
+    for ar, lst in pakai.items():
+        for k, s in enumerate(lst):
+            if k < 2:
+                continue
+            cd = s.get("crop_detail")
+            beda = all(s.get("klaim_narasi") != o.get("klaim_narasi") for o in lst[:k])
+            if not (isinstance(cd, str) and cd.strip()) or not beda:
+                salah(s.get("id") or "-", "aset-ulang",
+                      f"aset_ref {ar!r} tampil ke-{k + 1} (anggaran maks 2 shot): shot ke-3+ wajib crop_detail terisi "
+                      "(crop/detail jelas berbeda) DAN klaim_narasi berbeda; atau daftarkan sebagai perangkat berulang")
+
     # --- cakupan naskah ---
     for b in baris_sah:
         if b not in tercakup:
@@ -202,10 +272,62 @@ def lint(path):
             catatan.append((s.get("id") or "-", "peta ber-rute generate: peta data spasial lazimnya dibuat (rute 'buat') "
                                                 "dari data peta, bukan di-generate sebagai gambar"))
 
+    # --- peringatan ritme & gerak (perbaikan C2/A1-A3-A4, 2026-12-03) ---
+    # CATATAN KALIBRASI: kode di bawah masih PERINGATAN (tidak menggagalkan). Setelah
+    # ambang dikalibrasi pada beberapa rencana produksi, ia dinaikkan menjadi pelanggaran.
+    # Target ber-[T]; target TERUKUR klip-on gaya (bila terpasang) menggantikan ambang ini.
+    sh = [s for s in shots if isinstance(s, dict)]
+    durs = [(s, s["durasi"]) for s in sh
+            if isinstance(s.get("durasi"), (int, float)) and not isinstance(s.get("durasi"), bool) and s["durasi"] > 0]
+    if len(durs) >= 8:
+        v = sorted(d for _, d in durs)
+        def pct(q):
+            k = (len(v) - 1) * q
+            lo = int(k)
+            hi = min(lo + 1, len(v) - 1)
+            return v[lo] + (v[hi] - v[lo]) * (k - lo)
+        p10, p90 = pct(0.10), pct(0.90)
+        if p10 > 0 and p90 / p10 < 2:
+            catatan.append(("-", f"[ritme-seragam] p90/p10 durasi shot = {p90 / p10:.2f} (<2, {len(v)} shot) — "
+                                 "ritme seragam; acuan bimodal: semburan sub-detik + hold panjang"))
+    if total >= 300:
+        if not any(s.get("peran_ritme") == "hold" and isinstance(s.get("durasi"), (int, float))
+                   and not isinstance(s.get("durasi"), bool) and s["durasi"] >= 20 for s in sh):
+            catatan.append(("-", f"[tanpa-hold] total {total:.0f} dtk >= 300 tanpa shot peran_ritme=hold berdurasi >= 20 dtk"))
+        run = best = 0
+        for s in sh:
+            d = s.get("durasi")
+            if s.get("peran_ritme") == "montase" and isinstance(d, (int, float)) and not isinstance(d, bool) and d < 1:
+                run += 1
+                best = max(best, run)
+            else:
+                run = 0
+        if best < 5:
+            catatan.append(("-", f"[tanpa-montase] total {total:.0f} dtk >= 300 tanpa 5+ shot berurutan <1 dtk bertanda montase "
+                                 f"(terpanjang: {best})"))
+    tanpa_gerak = [s.get("id") or "-" for s in sh if s.get("gerak") is None]
+    if tanpa_gerak:
+        catatan.append(("-", f"[gerak-kosong] gerak belum diisi pada {len(tanpa_gerak)} shot: {', '.join(tanpa_gerak)} "
+                             "— pangsa diam tidak dihitung"))
+    elif total > 0:
+        diam = sum(s["durasi"] for s, _ in durs if s.get("gerak") == "diam")
+        if diam / total > 0.30:
+            catatan.append(("-", f"[diam-dominan] gerak=diam {diam / total:.0%} dari durasi (>30%)"))
+    # Tidak ada kelas "kartu teks" di KELAS; kartu statis = SKEMA ber-gerak=diam.
+    run, ids_run = 0, []
+    for s in sh:
+        if s.get("kelas") == "SKEMA" and s.get("gerak") == "diam":
+            run += 1
+            ids_run.append(s.get("id") or "-")
+            if run == 3:
+                catatan.append((s.get("id") or "-", f"[kartu-beruntun] >2 shot SKEMA diam berurutan ({', '.join(ids_run)}...)"))
+        else:
+            run, ids_run = 0, []
+
     for sid, kode, detail in temuan:
         print(f"{sid}\t[{kode}]\t{detail}")
     for sid, detail in catatan:
-        print(f"{sid}\t[catat]\t{detail}")
+        print(f"{sid}\t[catat]\t{detail}")  # detail ritme sudah memuat [kode]
     print(f"# shot: {len(shots)} · baris tercakup: {len(tercakup & set(baris_sah))}/{len(baris_sah)} · "
           f"total durasi: {total:.1f} dtk")
     print(f"# pelanggaran: {len(temuan)} · peringatan: {len(catatan)}")
@@ -220,6 +342,9 @@ def cmd_skema():
     print("per shot:")
     for k, v in SKEMA_SHOT.items():
         print(f"  {k}: {v}")
+    print("akar opsional: versi_skema (2 = kartu beat wajib untuk shot berdurasi >= 8 dtk)")
+    print(f"GERAK: {', '.join(GERAK)}")
+    print(f"PERAN_RITME: {', '.join(PERAN_RITME)}")
     print(f"JENIS_BEAT: {', '.join(JENIS_BEAT)}")
     print(f"KELAS: {', '.join(KELAS)}")
     print(f"RUTE: {', '.join(RUTE)}")

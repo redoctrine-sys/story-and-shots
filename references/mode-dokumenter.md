@@ -36,11 +36,12 @@ script-forge (naskah TERKUNCI) → MODE INI (rencana shot) → footage-finder �
 
 Setiap baris/beat naskah diberi satu **jenis beat** menurut bentuk isinya —
 bukan fungsi ceritanya (hook/jembatan/kutipan adalah urusan mode tutur
-script-forge, bukan planner). Kosakatanya kecil dan tertutup:
+script-forge, bukan planner). Kosakatanya kecil dan tertutup (tujuh jenis):
 
 | Jenis | Definisi | Contoh (St. Helens) |
 |---|---|---|
 | **LOKASI** | Isi beat adalah tempat: di mana sesuatu berada, menyebar, atau bergerak. | "St. Helens adalah kerucut di Pegunungan Cascade…" (S05) |
+| **PERJALANAN** | Isi beat adalah gerak menempuh jalur: seseorang/sesuatu berpindah dari titik ke titik (rute, penyebaran sepanjang lintasan). Bawaan: PETA + `gerak=bangun` (route animation). Ditambahkan (perbaikan C2/A1-A3-A4, 2026-12-03) karena Perlakuan PETA-GERAK sudah memakainya. | Rombongan ilmuwan naik dari kota ke pos pengamatan (contoh ilustratif) |
 | **DATA** | Isi beat adalah pengukuran: angka, catatan instrumen, atau hasil ukur yang bisa ditunjuk rekamannya. | "Gempa 4,2 tercatat 20 Maret 1980…" (S06) |
 | **RANGKAIAN** | Isi beat adalah satu kejadian dalam urutan kejadian yang lebih besar. | "27 Maret, ledakan uap merobek puncak…" (S07) |
 | **ADEGAN** | Isi beat adalah momen yang terjadi di depan mata, tidak terikat urutan dan bukan pengukuran. | Kolom letusan pagi 18 Mei sebagai momen pembuka (S02) |
@@ -67,7 +68,7 @@ tidak diciptakan ulang di sini):
 | **PETA** | Peta: dibuat dari data peta atau diambil dari sumber peta, membawa posisi/jarak/arah. |
 | **SKEMA** | Diagram yang digambar dari angka/fakta di lembar fakta: bagan, penampang, diagram alur. |
 | **ILUSTRASI-GENERATE** | Ilustrasi hasil generate AI, untuk isi yang sifatnya ilustratif dan dilabeli sebagai ilustrasi. |
-| **ANIMASI** | Grafis prosedural yang bergerak: bagan menggambar dirinya, penanda menyala, hitungan berjalan. |
+| **ANIMASI** | Grafis bergerak non-data: judul, transisi, ilustrasi bergerak. Animasi *data/mekanisme* (bagan menggambar dirinya, hitungan berjalan) BUKAN ANIMASI — itu SKEMA dengan `gerak=bangun` (Perlakuan SKEMA-GERAK). (perbaikan C2/A1-A3-A4, 2026-12-03) |
 
 **Pemetaan jenis beat → kelas.** Kolom "bawaan" adalah keputusan tanpa
 pikir panjang; menyimpang ke kolom "alternatif" sah hanya dengan
@@ -75,9 +76,10 @@ pikir panjang; menyimpang ke kolom "alternatif" sah hanya dengan
 
 | Jenis beat | Kelas bawaan | Alternatif yang sah | Catatan |
 |---|---|---|---|
+| PERJALANAN | **PETA** (`gerak=bangun`: route animation) | FOOTAGE, ARSIP-STILL | Aturan lint sama dengan LOKASI: bukan-PETA tanpa `alasan_penyimpangan` = gagal. (perbaikan C2/A1-A3-A4, 2026-12-03) |
 | LOKASI | **PETA** | FOOTAGE, ARSIP-STILL | Foto lokasi hanya bila peta tidak bisa membawa klaimnya (footage-finder §3.5). Lint menggagalkan LOKASI bukan-PETA tanpa alasan. |
-| DATA | **ARTEFAK-DATA** (rute `berkas-asli`) | SKEMA, ANIMASI | SKEMA/ANIMASI sah untuk *angka* yang digambar dari lembar fakta. ILUSTRASI-GENERATE tidak pernah sah untuk beat DATA. |
-| RANGKAIAN | Kelas mengikuti isi event-nya (FOOTAGE / POTONGAN-VIDEO / ARSIP-STILL) **+ perangkat timeline kembali** (§4) | SKEMA, ANIMASI | Untuk event yang tidak terdokumentasi: tampilkan sebagai skema/animasi berlabel, jangan paksakan footage kejadian lain. |
+| DATA | **ARTEFAK-DATA** (rute `berkas-asli`) | SKEMA (`gerak=bangun`) | SKEMA sah untuk *angka* yang digambar dari lembar fakta; animasi data = SKEMA `bangun`, bukan ANIMASI. ILUSTRASI-GENERATE tidak pernah sah untuk beat DATA. |
+| RANGKAIAN | Kelas mengikuti isi event-nya (FOOTAGE / POTONGAN-VIDEO / ARSIP-STILL) **+ perangkat timeline kembali** (§4) | SKEMA (`gerak=bangun`: draw-on/count-up), ANIMASI (hanya untuk grafis non-data) | Untuk event yang tidak terdokumentasi: tampilkan sebagai skema/animasi berlabel, jangan paksakan footage kejadian lain. |
 | ADEGAN | **FOOTAGE / POTONGAN-VIDEO / ARSIP-STILL** | ILUSTRASI-GENERATE | Generate hanya bila tidak ada rekaman dan adegannya bukan bukti; wajib berlabel ilustratif. |
 | TOKOH | **ARSIP-STILL** (foto orangnya), **POTONGAN-KORAN** (liputan tentangnya) | ILUSTRASI-GENERATE | Tokoh nyata: foto arsip adalah bawaannya. Generate tidak pernah menyamar sebagai foto orang nyata. |
 | DOKUMEN | **ARTEFAK-DATA** (dokumen aslinya), **POTONGAN-KORAN** (bila dokumennya liputan media) | — | Keduanya berkas asli; tidak ada alternatif gambar ulang untuk isi dokumen. |
@@ -142,6 +144,18 @@ peta.
    programatik langsung dari data dengan skala yang dinyatakan — bukan
    dari template peta umum dan bukan dari pola spec rute/titik di atas.
 
+8. **Margin aman teks dan larangan kode internal.** (perbaikan C1/A2,
+   2026-12-03) Semua teks pada peta — judul, label, callout, baris
+   keterangan/sumber — berada di dalam area aman judul (inset 5% dari area
+   gambar 7/8 atas, di atas pita subtitle 1/8); label panjang dibungkus
+   atau dikecilkan, tidak dibiarkan keluar tepi. Loop QC still memeriksa
+   glyph terpotong (insiden: judul peta "PUERTO INCA" ter-render "PUERTO
+   IN"). Setiap field teks di spec PETA (judul, label, keterangan) juga
+   tunduk pada larangan ID internal dan istilah kerja (script-forge
+   SKILL §11 butir 14; video-creator cek `teks-bocor`): catatan kaki
+   Peraliya "perlakuan konflik K1 pada lembar fakta" adalah contoh yang
+   tidak boleh terulang.
+
 Pengemasan butir 2–5 adalah saduran pola kerja skill peta berbasis data
 yang dinilai pada riset 2026-12-03
 (`riset-peta-diagram-data/riset-skill-peta-ilustrasi.md`): metodenya
@@ -149,6 +163,10 @@ ditulis ulang di sini dengan kata sendiri; tidak ada teks atau kode donor
 yang disalin.
 
 ### Perlakuan PETA-GERAK
+
+**[T] — belum ada produksi pembuktian yang lolos G-HUMAN dengan peta/skema bergerak.** Standar ini hipotesis terarah, bukan praktik terbukti. (perbaikan C2/A1-A3-A4, 2026-12-03)
+
+Bawaan (perbaikan C2/A1-A3-A4, 2026-12-03): peta untuk beat LOKASI/PERJALANAN memakai `gerak=bangun` (fly-to / route animation); `diam` sah hanya dengan `alasan_diam`.
 
 Standar eksekusi PETA di atas mengatur peta sebagai gambar; sub-bab ini
 mengatur peta sebagai *gerakan*. Perlakuan gerak adalah lapisan di atas
@@ -180,7 +198,7 @@ dan elemennya dari waktu ke waktu.
    pada titiknya), dan *label callout* (label yang muncul terkunci ke
    titiknya sesudah pin mendarat). Spec peta menyebut komponen mana saja
    yang dipakai shot itu — shot yang spec-nya tidak menyebut komponen
-   gerak dirender diam.
+   gerak **ditolak lint kecuali `alasan_diam` ditulis** (sebelumnya: dirender diam). (perbaikan C2/A1-A3-A4, 2026-12-03)
 3. **Spec diperluas dengan larik `beats`.** Bila sebuah peta
    diperlakukan PETA-GERAK, spec-nya (standar PETA butir 2) memuat satu
    larik `beats` — urutan ketukan cerita di atas peta itu, sejajar
@@ -311,6 +329,17 @@ sumber-teks, bukan digambar bebas per produksi.
    teks → render ulang. Skema yang belum melewati loop ini tidak masuk
    perakitan.
 
+7. **Margin aman teks dan larangan kode internal.** (perbaikan C1/A2,
+   2026-12-03) Semua teks skema — judul, label, callout, keterangan/baris
+   sumber — berada di dalam area aman judul (inset 5% dari area gambar
+   7/8 atas); label panjang dibungkus atau dikecilkan, tidak keluar tepi,
+   dan loop QC butir 6 memeriksa glyph terpotong (insiden "PUERTO INCA"
+   → "PUERTO IN"). Setiap field teks di spec SKEMA (judul, label,
+   keterangan) tunduk pada larangan ID internal dan istilah kerja
+   (script-forge SKILL §11 butir 14; video-creator cek `teks-bocor`);
+   catatan kaki Peraliya "perlakuan konflik K1 pada lembar fakta" adalah
+   contoh yang tidak boleh terulang.
+
 Butir 1–3 adalah saduran prinsip sumber-teks diagram dan tabel keputusan
 jenis diagram; butir 4 adalah saduran pola DSL deklaratif + template +
 blok tema dari mesin infografik yang dinilai pada riset yang sama
@@ -320,6 +349,10 @@ ditulis ulang sebagai metode; alat dan kode donornya tidak diadopsi dan
 tidak disalin.
 
 ### Perlakuan SKEMA-GERAK
+
+**[T] — belum ada produksi pembuktian yang lolos G-HUMAN dengan peta/skema bergerak.** (perbaikan C2/A1-A3-A4, 2026-12-03)
+
+Bawaan (perbaikan C2/A1-A3-A4, 2026-12-03): SKEMA untuk beat RANGKAIAN/DATA memakai `gerak=bangun` (draw-on / count-up); `diam` sah hanya dengan `alasan_diam`.
 
 Standar eksekusi SKEMA di atas mengatur skema sebagai gambar; sub-bab
 ini mengatur skema sebagai *gerakan* — pasangan gerak kelas SKEMA,
@@ -406,6 +439,111 @@ ditulis ulang dengan kata sendiri. Tidak ada paket yang diadopsi sebagai
 dependensi: kontrak spec lintas-jenisnya (blok `gerak` +
 `kemunculan[]`) adalah kontrak kita, memperluas standar SKEMA di atas.
 
+### Standar eksekusi ILUSTRASI [T] (perbaikan C6/A1, 2026-12-03)
+
+ILUSTRASI-GENERATE adalah satu-satunya kelas visual yang dulu tanpa standar
+eksekusi (PETA dan SKEMA punya). Gejala: Tambora memakai 8 "ilustrasi
+suasana" generik; ilustrasi statis Peraliya tanpa parallax terbaca sebagai
+slide; di Juliane-Fern kano di pantai pasir putih mengilustrasikan
+penyelamatan di sungai Amazon (elemen/geografi mustahil). Standar ini
+**[T] — belum ada bukti produksi**; berlaku bagi setiap shot kelas
+ILUSTRASI-GENERATE.
+
+1. **Lensa gaya dikunci per film.** Palet, medium, dan tingkat realisme
+   dinyatakan sekali per film; bawaan **non-fotorealistis**. Sebelum
+   ilustrasi ke-3 diproduksi, wajib uji gaya: 1 gambar lebar + 1 gambar
+   dekat lolos (impor Gate 2 — style proof, `quality-gates.md`).
+2. **Brief per ilustrasi diturunkan dari shot_plan.** Brief memuat
+   `klaim_narasi` shot itu **dan** daftar apa yang TIDAK boleh diklaim
+   gambar. Detail di luar lembar fakta = zona rekonstruksi: tidak
+   dilukis sebagai fakta.
+3. **Geografi & arah pandang adegan.** Medan, vegetasi, perairan (sungai
+   vs laut), cuaca, era, serta arah gerak/pandang tokoh sesuai lembar
+   fakta dan konsisten antar-ilustrasi dalam satu adegan. Elemen mustahil
+   (mis. pantai pasir putih untuk penyelamatan di sungai Amazon) = gugur.
+4. **Audit kekhususan.** Ilustrasi yang bisa dipindah ke film lain tanpa
+   kehilangan apa pun = gugur. Wajib memuat >=1 unsur spesifik dari
+   lembar fakta (tempat, alat, atau era).
+5. **Orang nyata.** Tanpa wajah, atau siluet. Wajah fotorealistis orang
+   nyata dilarang.
+6. **Label "ILUSTRASI" di area gambar**, dengan posisi dan durasi tetap
+   per film. Mengikuti aturan kejujuran yang sudah ada (§3, footage-finder
+   anak tangga AI, video-creator `label_layar`) — dirujuk, tidak digandakan
+   di sini.
+7. **ILUSTRASI bergerak.** Bawaan `gerak=parallax` (2,5D, Depth Anything V2
+   Small; kosakata §3a). Untuk beat klimaks boleh I2V (image-to-video)
+   dengan label yang sama dan cek elemen mustahil per frame. Diam hanya
+   dengan `alasan_diam`.
+8. **Pengulangan** mengikuti anggaran tampil aset (§3a, "Anggaran tampil
+   aset").
+9. **Ledger** per ilustrasi: tool, `prompt_ref`, seed, `ai.realistis`.
+10. **Loop QC still sebelum gerak.** Inspeksi still: tangan, teks semu,
+    anakronisme, elemen mustahil — lulus dulu, baru dianimasikan.
+
+Lint (`rencana_cek.py`): pada rencana `"versi_skema": 2`, shot kelas
+ILUSTRASI-GENERATE tanpa `label_layar` atau `brief` non-kosong =
+pelanggaran `ilustrasi-tanpa-label-brief`.
+
+## 3a. Ritme & gerak rencana (perbaikan C2/A1-A3-A4, 2026-12-03)
+
+**Mengapa.** Kritik A1/A3/A4 atas dokumenter kita: statis (100% still,
+hanya Ken Burns), ritme seragam (setiap shot 4,4–8,4 dtk; 0 hold >=10 dtk;
+tak ada montase sub-detik), dan peta/bagan muncul utuh alih-alih dibangun
+seirama narasi. Video acuan (Fern) **bimodal**: semburan sub-detik *dan*
+hold penjelas 28–115 dtk yang bergerak di dalamnya. Contoh St. Helens kita
+11 shot / 73,1 dtk = rata-rata 6,6 dtk, seragam. Akar di doktrin: mode
+dokumenter tidak merencanakan ritme maupun gerak; kartu beat anti-slideshow
+hanya ada di mode generate (`quality-gates.md`).
+
+**Dua kolom baru per shot** (kosakata yang sama dengan video-creator):
+
+| Kolom | Nilai |
+|---|---|
+| `gerak` | `diam` · `kamera` (Ken Burns/pan pada still) · `isi` (footage dengan gerak di dalam isinya) · `bangun` (PETA-GERAK/SKEMA-GERAK: dibangun progresif) · `parallax` (pemisahan lapisan 2,5D) |
+| `peran_ritme` | `biasa` · `hold` (tahanan penjelas panjang) · `montase` (semburan shot sangat pendek) |
+
+Opsional: `alasan_diam` (**wajib** bila `gerak=diam` pada PETA/SKEMA),
+`benda_bergerak_utama` dan `keadaan_awal_akhir` (kartu beat, SS-2 di bawah).
+
+**Target rencana [T]** (hipotesis; bila klip-on gaya terpasang, target
+TERUKUR miliknya menggantikan angka di bawah; bila ada `pita-acuan-<kanal>.json`
+dari mode banding video-analyzer, rentangnya menjadi target berikutnya, dan
+label [T]-nya ikut terbawa (perbaikan C8, 2026-12-03)):
+
+- Video >=5 menit: >=1 `hold` >=20 dtk pada mekanisme terberat. Hold harus
+  `gerak` != `diam`, atau narasinya menambah sesuatu minimal tiap <=8 dtk.
+- Video >=5 menit: >=1 `montase` berisi >=5 shot berurutan masing-masing
+  <1 dtk, ditaruh di klimaks.
+- `gerak=diam` <=30% dari total durasi.
+- Kartu teks statis beruntun <=2 shot / <=12 dtk.
+
+**Kartu beat (SS-2).** Diwarisi dari kartu beat anti-slideshow di
+`quality-gates.md` (asalnya hanya mode generate): setiap beat >=8 dtk wajib
+memuat `benda_bergerak_utama` (apa yang bergerak) dan `keadaan_awal_akhir`
+(keadaan awal -> akhir) di rencana shot. Kosong = pelanggaran lint
+(`beat-card-kosong`), berlaku hanya untuk rencana ber-`"versi_skema": 2`.
+
+**Penegakan lint.** Pelanggaran: `gerak-tak-sah`, `diam-tanpa-alasan`,
+`beat-card-kosong` (hanya versi_skema 2). Peringatan (jadi pelanggaran
+setelah kalibrasi): `ritme-seragam`, `tanpa-hold`, `tanpa-montase`,
+`diam-dominan`, `gerak-kosong`, `kartu-beruntun`. Lihat §5.
+
+**Anggaran tampil aset (perbaikan C3/A5, 2026-12-03).** Kritik A5: kartu
+karakter, foto gerbong, dan klip yang sama tampil 3x dalam satu video
+(Peraliya); enam klip stok + satu foto 3x (Juliane-Fern). Aturan: satu aset
+(sha sama, atau hampir sama: dhash Hamming <6) tampil di **paling banyak 2
+shot** per produksi. Tampil ke-3+ sah hanya bila shot itu memakai crop/detail
+yang jelas berbeda (`crop_detail` tertulis) **dan** membawa klaim narasi
+berbeda; pengecualian ini ditulis di rencana. Perangkat berulang yang
+didaftarkan di rencana (§4, mis. garis waktu progres) dikecualikan karena
+sudah terdaftar. Ini penjaga pertama dari tiga (rencana, sourcing di
+footage-finder kode `ULG`, perakitan di video-creator `aset-ulang`) —
+redundansi yang disengaja. Lint: `aset-ulang` (§5).
+
+**Bawaan gerak (SS-3).** PETA untuk LOKASI/PERJALANAN -> `gerak=bangun`
+(fly-to / route animation). SKEMA untuk RANGKAIAN/DATA -> `gerak=bangun`
+(draw-on / count-up). `diam` hanya sah dengan `alasan_diam`.
+
 ## 4. Langkah 3 — Perangkat berulang
 
 Diagram rangkaian — timeline dan sejenisnya — adalah **perangkat bernama**,
@@ -442,6 +580,10 @@ terstruktur mode ini. Per shot wajib ada:
 | `perangkat` | `null`, atau `{ref, progres}` untuk kemunculan perangkat berulang |
 | `durasi` | Anggaran durasi shot (detik) |
 | `alasan_penyimpangan` | Wajib terisi bila kelas menyimpang dari bawaan jenis beat-nya |
+| `gerak`, `peran_ritme` | Opsional (wajib praktis pada `versi_skema` 2): enumerasi §3a. Nilai di luar enumerasi = gagal. (perbaikan C2/A1-A3-A4, 2026-12-03) |
+| `alasan_diam`, `benda_bergerak_utama`, `keadaan_awal_akhir` | Opsional; wajib sesuai §3a (PETA/SKEMA diam; beat >=8 dtk pada `versi_skema` 2) |
+| `aset_ref`, `crop_detail` | Opsional: `aset_ref` = id/path aset yang dimaksud; `crop_detail` = crop/detail yang jelas berbeda dari pemakaian lain aset itu. Wajib sesuai anggaran tampil aset §3a (perbaikan C3/A5, 2026-12-03) |
+| `label_layar`, `brief` | Wajib (non-kosong) pada shot ILUSTRASI-GENERATE bila `versi_skema` 2: `label_layar` = teks label "ILUSTRASI" di layar; `brief` = brief gambar turunan klaim_narasi + daftar yang tidak boleh diklaim (Standar eksekusi ILUSTRASI) (perbaikan C6/A1, 2026-12-03) |
 
 Validasi: `python3 -I scripts/rencana_cek.py lint shot_plan.json`
 (`skema` mencetak ringkasan kontrak). Lint **GAGAL** — dan rencana tidak
@@ -454,6 +596,9 @@ turun ke footage-finder — bila:
 - perangkat timeline yang sudah diperkenalkan tidak kembali pada beat
   RANGKAIAN sesudahnya, atau daftar kemunculannya tidak konsisten;
 - ada baris naskah terkunci yang tidak tercakup shot mana pun;
+- `aset-ulang`: `aset_ref` non-kosong yang sama muncul di >2 shot, kecuali tiap shot ke-3+ punya `crop_detail` non-kosong dan klaim_narasi berbeda (perangkat terdaftar dikecualikan) (perbaikan C3/A5, 2026-12-03);
+- (`gerak`/`peran_ritme` bernilai di luar enumerasi: `gerak-tak-sah`; PETA/SKEMA/ILUSTRASI-GENERATE `gerak=diam` tanpa `alasan_diam`: `diam-tanpa-alasan` (ILUSTRASI ditambahkan C6/A1, 2026-12-03); beat >=8 dtk tanpa kartu beat pada rencana `"versi_skema": 2`: `beat-card-kosong`; beat PERJALANAN bukan-PETA tanpa alasan: `lokasi-bukan-peta`) (perbaikan C2/A1-A3-A4, 2026-12-03);
+- `ilustrasi-tanpa-label-brief`: shot ILUSTRASI-GENERATE tanpa `label_layar` atau `brief` non-kosong, hanya pada rencana `"versi_skema": 2` (perbaikan C6/A1, 2026-12-03);
 - skema kontrak dilanggar (kolom wajib kosong, nilai tak dikenal, ID ganda).
 
 Contoh kerja lengkap: `references/contoh-st-helens.md` +
@@ -461,10 +606,7 @@ Contoh kerja lengkap: `references/contoh-st-helens.md` +
 
 ## 6. Efisiensi
 
-Mode ini dirancang mengikuti doktrin efisiensi-redundansi
-(`rencana-efisiensi-redundansi.md`): efisiensi hanya membuang **redundansi
-sia-sia**; **redundansi pengaman** dipertahankan; kualitas tidak boleh turun.
-Penerapannya di mode ini:
+Tunduk pada `workspace/rencana-efisiensi-redundansi.md` (definisi umum redundansi sia-sia vs pengaman dirujuk dari sana, tidak diulang) (efisiensi C9/EC-6, 2026-12-03). Butir khusus mode ini:
 
 1. **`shot_plan.json` adalah antarmuka terstruktur tunggal antar-tahap.**
    footage-finder dan video-creator mengonsumsi JSON ini apa adanya.
