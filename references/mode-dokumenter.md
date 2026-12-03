@@ -1,0 +1,518 @@
+# Mode Dokumenter — Planner Shot untuk Rantai Dokumenter
+
+Mode kedua skill ini, di samping mode generate-AI di berkas-berkas lain.
+Dipakai bila sumber visualnya **dicari dan dirakit**, bukan di-generate per
+prompt: dokumenter arsip/data seperti produksi K9 Lane A. Kegagalan yang
+melahirkan mode ini (St. Helens, 2026-12-03): kelas visual diputuskan *di
+tengah pencarian* sehingga rencana condong ke footage, citra seismograf
+digambar ulang sebagai ilustrasi padahal artefak aslinya ada, dan diagram
+timeline tampil sekali lalu tidak kembali. Ketiga kegagalan itu adalah
+kegagalan *rencana* — mode ini memindahkan keputusannya ke tempat yang benar:
+**kelas visual setiap shot dikunci di rencana, sebelum footage-finder
+bergerak.**
+
+## 1. Posisi dalam rantai
+
+```
+script-forge (naskah TERKUNCI) → MODE INI (rencana shot) → footage-finder → video-creator Lane A
+```
+
+- **Masukan:** naskah terkunci dari script-forge, dirujuk per ID baris
+  (`S01`, `S02`, …). Planner tidak menulis ulang isi naskah.
+- **Pembanding, bukan penentu:** spesifikasi Lapis K dari video-analyzer
+  boleh dibaca sebagai pembanding — misalnya untuk memeriksa apakah kelas
+  yang direncanakan masuk akal terhadap video acuan. Ia **tidak** menentukan
+  kelas: kelas diputuskan planner dari jenis beat + tabel pemetaan di §3.
+  Bila rencana dan Lapis K berbeda, yang berlaku adalah rencana, dan
+  perbedaannya dicatat di `catatan` shot terkait.
+- **Keluaran:** satu berkas `shot_plan.json` berkontrak (§5) + tabel manusia
+  yang dirender dari berkas yang sama. footage-finder mengonsumsi JSON itu
+  untuk mengisi shot ber-rute `cari` / `arsip` / `berkas-asli`;
+  video-creator Lane A mengonsumsinya untuk shot ber-rute `buat` /
+  `generate` dan untuk perangkat berulang. Rencana yang belum LOLOS lint
+  tidak turun ke tahap berikutnya.
+
+## 2. Langkah 1 — Tanda jenis beat
+
+Setiap baris/beat naskah diberi satu **jenis beat** menurut bentuk isinya —
+bukan fungsi ceritanya (hook/jembatan/kutipan adalah urusan mode tutur
+script-forge, bukan planner). Kosakatanya kecil dan tertutup:
+
+| Jenis | Definisi | Contoh (St. Helens) |
+|---|---|---|
+| **LOKASI** | Isi beat adalah tempat: di mana sesuatu berada, menyebar, atau bergerak. | "St. Helens adalah kerucut di Pegunungan Cascade…" (S05) |
+| **DATA** | Isi beat adalah pengukuran: angka, catatan instrumen, atau hasil ukur yang bisa ditunjuk rekamannya. | "Gempa 4,2 tercatat 20 Maret 1980…" (S06) |
+| **RANGKAIAN** | Isi beat adalah satu kejadian dalam urutan kejadian yang lebih besar. | "27 Maret, ledakan uap merobek puncak…" (S07) |
+| **ADEGAN** | Isi beat adalah momen yang terjadi di depan mata, tidak terikat urutan dan bukan pengukuran. | Kolom letusan pagi 18 Mei sebagai momen pembuka (S02) |
+| **TOKOH** | Isi beat adalah seseorang: siapa dia, apa yang ia lakukan atau alami. | Harry Truman di tepi Danau Spirit (S32) |
+| **DOKUMEN** | Isi beat adalah isi sebuah dokumen/liputan: yang tertulis di dalamnya adalah klaimnya. | "Menurut catatan surat kabar The Columbian…" (S34) |
+
+Satu baris bisa dicakup lebih dari satu shot (satu beat DATA + satu beat
+RANGKAIAN dari baris yang sama sah — lihat contoh SH06/SH07). Yang wajib:
+setiap baris terkunci tercakup minimal satu shot, dan setiap shot menyatakan
+jenis beat-nya sendiri.
+
+## 3. Langkah 2 — Keputusan kelas visual, dikunci saat rencana
+
+Kelas memakai kosakata `footage-finder` §3.5 persis (istilah disamakan,
+tidak diciptakan ulang di sini):
+
+| Kelas | Arti |
+|---|---|
+| **FOOTAGE** | Rekaman gerak yang dicari apa adanya (footage stok/arsip bergerak). |
+| **POTONGAN-VIDEO** | Potongan dari video/siaran yang sudah ada, dipakai sebagai cuplikan. |
+| **ARSIP-STILL** | Foto/gambar arsip diam, dipakai apa adanya (kartu arsip bila perlu dibingkai). |
+| **POTONGAN-KORAN** | Potongan koran/media cetak asli, ditampilkan sebagai bukti liputan. |
+| **ARTEFAK-DATA** | Berkas data asli: seismogram, grafik instrumen, dokumen data, tabel — dipakai apa adanya. |
+| **PETA** | Peta: dibuat dari data peta atau diambil dari sumber peta, membawa posisi/jarak/arah. |
+| **SKEMA** | Diagram yang digambar dari angka/fakta di lembar fakta: bagan, penampang, diagram alur. |
+| **ILUSTRASI-GENERATE** | Ilustrasi hasil generate AI, untuk isi yang sifatnya ilustratif dan dilabeli sebagai ilustrasi. |
+| **ANIMASI** | Grafis prosedural yang bergerak: bagan menggambar dirinya, penanda menyala, hitungan berjalan. |
+
+**Pemetaan jenis beat → kelas.** Kolom "bawaan" adalah keputusan tanpa
+pikir panjang; menyimpang ke kolom "alternatif" sah hanya dengan
+`alasan_penyimpangan` tertulis di shot itu.
+
+| Jenis beat | Kelas bawaan | Alternatif yang sah | Catatan |
+|---|---|---|---|
+| LOKASI | **PETA** | FOOTAGE, ARSIP-STILL | Foto lokasi hanya bila peta tidak bisa membawa klaimnya (footage-finder §3.5). Lint menggagalkan LOKASI bukan-PETA tanpa alasan. |
+| DATA | **ARTEFAK-DATA** (rute `berkas-asli`) | SKEMA, ANIMASI | SKEMA/ANIMASI sah untuk *angka* yang digambar dari lembar fakta. ILUSTRASI-GENERATE tidak pernah sah untuk beat DATA. |
+| RANGKAIAN | Kelas mengikuti isi event-nya (FOOTAGE / POTONGAN-VIDEO / ARSIP-STILL) **+ perangkat timeline kembali** (§4) | SKEMA, ANIMASI | Untuk event yang tidak terdokumentasi: tampilkan sebagai skema/animasi berlabel, jangan paksakan footage kejadian lain. |
+| ADEGAN | **FOOTAGE / POTONGAN-VIDEO / ARSIP-STILL** | ILUSTRASI-GENERATE | Generate hanya bila tidak ada rekaman dan adegannya bukan bukti; wajib berlabel ilustratif. |
+| TOKOH | **ARSIP-STILL** (foto orangnya), **POTONGAN-KORAN** (liputan tentangnya) | ILUSTRASI-GENERATE | Tokoh nyata: foto arsip adalah bawaannya. Generate tidak pernah menyamar sebagai foto orang nyata. |
+| DOKUMEN | **ARTEFAK-DATA** (dokumen aslinya), **POTONGAN-KORAN** (bila dokumennya liputan media) | — | Keduanya berkas asli; tidak ada alternatif gambar ulang untuk isi dokumen. |
+
+**Aturan kejujuran yang mengikat** (dari footage-finder §3.5 dan doktrin
+bukti yang disadur — lihat catatan saduran):
+
+1. **ARTEFAK-DATA selalu berkas asli** — tidak pernah digambar ulang, tidak
+   pernah di-generate ulang, dengan alasan apa pun. Bila tampilannya perlu
+   dibingkai, ia menjadi kartu arsip; isinya tidak berubah.
+2. **Bukti lemah ditampilkan jujur sebagai bukti lemah.** Bila rekaman suatu
+   kejadian tidak ada atau tidak terbukti, shot-nya dialihkan ke diagram,
+   dokumen sumber, atau kartu era yang menyebut tempat/waktu apa adanya —
+   bukan ke footage kejadian lain yang mirip, dan bukan ke generate
+   fotorealistis yang menyamar sebagai rekaman.
+3. **Ilustrasi generate tidak menyamar sebagai bukti.** Ia sah untuk isi
+   ilustratif dan dilabeli ilustrasi; ia gugur sebagai kelas begitu shot-nya
+   berfungsi sebagai bukti (data, dokumen, koran, foto tokoh nyata).
+
+### Standar eksekusi PETA
+
+Kelas dikunci di rencana (§3); cara peta itu *dibuat* diatur di sini, dan
+standar yang sama berlaku di footage-finder §3.5. Peta yang tidak memenuhi
+standar ini **tidak memenuhi kelas PETA**, betapapun miripnya ia dengan
+peta.
+
+1. **Hanya dari data geografis asli.** Peta dirender dari data Natural
+   Earth / OpenStreetMap (atau sumber data geo terbuka yang setara):
+   garis pantai dan batas mengikuti datanya, label bersih dan terbaca
+   pada resolusi tayang. Peta sketsa tangan, peta hasil generate gambar,
+   dan peta yang digambar dari ingatan **bukan** kelas PETA — vonis
+   G-HUMAN atas peta kawasan St. Helens v2 (2026-12-03) adalah
+   pelajarannya: coretan yang "mirip peta" gugur sebagai peta.
+2. **Satu spec terstruktur per peta.** Setiap peta dinyatakan dulu sebagai
+   spec tertulis: jenisnya (rute / titik / lokator), daftar pemberhentian
+   atau titiknya, wilayah cakupannya, dan temanya. Spec adalah artefak
+   rencana — dirujuk dari `shot_plan.json` dan disimpan bersama berkas
+   produksi, bukan tersebar di kode gambar ad hoc per peta.
+3. **Renderer deterministik, tema terkunci.** Peta dirender dari spec-nya
+   oleh prosedur yang sama setiap kali: spec yang sama menghasilkan peta
+   yang sama. Gaya peta (palet, tipografi label, bobot garis) dinyatakan
+   sebagai **tema yang dikunci per seri/produksi** sebelum peta pertama
+   dibuat, dan semua peta dalam satu produksi memakai tema itu.
+4. **Baris sumber wajib.** Setiap peta memuat baris sumber datanya (mis.
+   "Data: Natural Earth · © OpenStreetMap contributors") di frame atau
+   pada kartu pendampingnya — peta tanpa sumber yang bisa ditunjuk tidak
+   turun ke produksi.
+5. **Yang gagal dicocokkan dilaporkan, bukan ditebak.** Tempat, label,
+   atau fitur yang tidak ditemukan di data dilaporkan tertulis di catatan
+   produksi (dan di `catatan` shot terkait). Mengarang posisi tempat agar
+   peta tampak lengkap dilarang.
+6. **Geometri rute adalah geometri aslinya.** Bila peta menampilkan jalur
+   — rel, jalan, lintasan — jalurnya wajib digambar dari geometri asli
+   jalur itu (trek GeoJSON/GPX, atau way jalur itu dari data OSM), bukan
+   garis penghubung lurus antar-kota. Pada jalur pesisir, garis lurus
+   antar-pemberhentian memotong teluk dan daratan: itu bukan soal rapi,
+   itu salah. Garis penghubung lurus hanya sah bila peta dinyatakan
+   eksplisit di spec-nya sebagai diagram rute skematis yang tidak
+   mengklaim geometri.
+7. **Peta ukur presisi tetap programatik.** Peta yang klaimnya adalah
+   ukuran (strip kawasan dengan ukur jarak, penampang berskala) digambar
+   programatik langsung dari data dengan skala yang dinyatakan — bukan
+   dari template peta umum dan bukan dari pola spec rute/titik di atas.
+
+Pengemasan butir 2–5 adalah saduran pola kerja skill peta berbasis data
+yang dinilai pada riset 2026-12-03
+(`riset-peta-diagram-data/riset-skill-peta-ilustrasi.md`): metodenya
+ditulis ulang di sini dengan kata sendiri; tidak ada teks atau kode donor
+yang disalin.
+
+### Perlakuan PETA-GERAK
+
+Standar eksekusi PETA di atas mengatur peta sebagai gambar; sub-bab ini
+mengatur peta sebagai *gerakan*. Perlakuan gerak adalah lapisan di atas
+standar itu — ia tidak melonggarkan satu pun syarat datanya. Peta yang
+bergerak tetap dirender dari data geografis asli, dari spec yang sama,
+dengan tema terkunci yang sama; yang ditambah hanyalah perilaku kamera
+dan elemennya dari waktu ke waktu.
+
+1. **Gerak diputuskan per maksud beat, dan dicatat di spec.** Tidak
+   semua peta bergerak; jenis geraknya mengikuti apa yang sedang
+   dilakukan narasi pada beat itu:
+   - Beat **PERJALANAN** → *route animation*: garis jalur menggambar
+     dirinya sendiri mengikuti arah perjalanan yang diceritakan, dan
+     kamera menyusuri jalur itu.
+   - Beat **LOKASI** → *fly-to*: kamera terbang/menggeser dan
+     memperbesar dari cakupan sebelumnya ke titik lokasi, diakhiri
+     *marker drop* pada titik itu.
+   - Beat **DATA/UKUR** → paling jauh *push-in* pelan (dorongan kamera
+     perlahan ke wilayah ukur). Presisi baca tidak pernah dikorbankan
+     demi gerak: peta yang klaimnya angka tidak dianimasikan melampaui
+     dorongan ini.
+   - Peta lokator pembuka boleh membuka dengan zoom dari cakupan lebar
+     (negara/kawasan) masuk ke wilayah cerita.
+2. **Komponen bernama.** Perlakuan ini dirakit dari komponen-komponen
+   bernama baku: *fly-to* (kamera terbang ke fokus), *fly-along* atau
+   *route tracking* (kamera menyusuri jalur mengikuti tepi depan garis
+   yang sedang terungkap), *route animation* (garis menggambar diri),
+   *spotlight dimming* (redup focus + context), *marker drop* (pin jatuh
+   pada titiknya), dan *label callout* (label yang muncul terkunci ke
+   titiknya sesudah pin mendarat). Spec peta menyebut komponen mana saja
+   yang dipakai shot itu — shot yang spec-nya tidak menyebut komponen
+   gerak dirender diam.
+3. **Spec diperluas dengan larik `beats`.** Bila sebuah peta
+   diperlakukan PETA-GERAK, spec-nya (standar PETA butir 2) memuat satu
+   larik `beats` — urutan ketukan cerita di atas peta itu, sejajar
+   *story-map beats* dalam praktik peta animasi. Setiap beat menyatakan:
+   **target kamera** (jenis geraknya — *fly-to* ke titik, atau
+   *fly-along* menyusuri segmen jalur — beserta titik/segmen tujuannya),
+   **durasi hold** (berapa lama frame akhir beat itu ditahan untuk
+   dibaca), **pin dan label** yang jatuh pada beat itu, dan **segmen
+   rute** yang digambar pada beat itu. Gerak peta adalah **interpolasi
+   atas larik ini** — kamera, garis, pin, dan redup semuanya diturunkan
+   dari beat yang sedang berjalan — bukan berkas animasi terpisah dan
+   bukan keyframe yang diatur di luar spec. Mengganti isi larik `beats`
+   menghasilkan urutan gerak yang baru dari peta yang sama; mengedit
+   gerak selalu berarti mengedit larik ini lalu render ulang.
+4. **Spotlight dimming (focus + context).** Elemen yang sedang dibahas
+   — jalur, titik, atau wilayah fokus — tampil pada **opacity penuh
+   (1,0)** dan tersorot; seluruh isi peta di luar fokus diredupkan.
+   Kadar redupnya satu ketentuan: nilai rujukan bakunya adalah konteks
+   pada **opacity ±0,35** dari tampil normal, dengan rentang kerja yang
+   diterima **0,35–0,55** — nilai persisnya dipilih sekali per produksi,
+   dinyatakan di spec, dan konsisten dalam satu produksi itu. Redup
+   tidak boleh mengaburkan label yang masih dirujuk narasi pada beat
+   itu: yang masih disebut, tetap terbaca.
+5. **Rupa peta daring populer, data tetap data terbuka.** Tampilan yang
+   dituju adalah rupa yang penonton kenal dari peta daring populer —
+   jalan bertingkat, garis pantai bersih, label rapi — tetapi rupa itu
+   dibangun dengan menstyling data OpenStreetMap / Natural Earth kita
+   sendiri. Ubin peta Google tidak dipakai (lisensi), dan baris sumber
+   tetap wajib tampil seperti pada peta diam (standar PETA butir 4).
+6. **Google Earth Studio bukan jalur produksi.** Betapapun
+   sinematiknya hasil kamera di atas citra Earth, jalur itu tertutup di
+   sini: syarat pemakaian Google atas konten Earth melarang tujuan
+   komersial/promosi, mewajibkan atribusi yang tidak boleh diubah, dan
+   meminta persetujuan untuk pemakaian film — zona yang tidak bisa
+   dipegang kanal yang berpotensi termonetisasi. Fotorealisme peta
+   bukan kebutuhan kelas ini; bila ada usulan memakai Earth Studio
+   (atau hasil rendernya) untuk shot PETA, usulan itu ditolak dengan
+   merujuk butir ini, dan kebutuhan visualnya dipenuhi dari data
+   terbuka menurut butir 5.
+7. **Geometri gerak adalah geometri asli.** *Route animation*
+   menyusuri geometri jalur yang sesungguhnya — way/trek yang sama yang
+   diwajibkan standar PETA butir 6. Garis yang menggambar diri tetap
+   tidak boleh memotong teluk atau daratan; aturan geometri rute berlaku
+   penuh untuk geraknya, bukan hanya untuk gambar akhirnya.
+8. **Keterbacaan di atas gerak.** Setiap gerakan berakhir pada frame
+   diam yang terbaca: kamera berhenti, dan label serta penanda pada
+   frame akhir mendapat waktu baca yang cukup sebelum shot berganti.
+   Durasi gerak proporsional terhadap durasi shot dan tidak memakan
+   waktu baca itu. Pin dan label muncul **berurutan mengikuti urutan
+   narasi** — titik yang disebut belakangan muncul belakangan — bukan
+   tampil serentak di awal shot.
+9. **Stutter 12 fps pada lapisan grafis (opsional).** Ciri gerak grafis
+   explainer yang dikenal penonton adalah lapisan grafisnya — pin,
+   garis rute, label — digerakkan tersentak pada **12 fps** di dalam
+   edit yang berjalan mulus, sementara gerakan kamera dan peta dasar
+   tetap halus. Perlakuan ini boleh diambil bila register seri
+   menginginkannya: keputusannya (ambil / tidak) dicatat di spec per
+   produksi dan berlaku konsisten untuk semua peta gerak produksi itu
+   — tidak dicampur per shot. Stutter tidak pernah diterapkan pada
+   angka atau label yang sedang harus dibaca presisi.
+10. **Peta hidup di area gambar.** Perlakuan gerak berlangsung di dalam
+   area gambar pada tata letak pita subtitle (7/8 tinggi frame; pita
+   terbawah khusus subtitle narasi). Gerakan kamera peta mengubah apa
+   yang terlihat *di dalam* area itu dan tidak mengubah komposisi di
+   luar area gambar.
+
+Perlakuan ini ditetapkan dari arahan user (2026-12-03) atas keluarga
+*map animation* dalam praktik dokumenter; komponennya dinamai di sini
+agar dapat dirujuk persis dari spec peta dan rencana shot. Pengemasan
+butir 3 (larik `beats` sebagai sumber kebenaran gerak), nilai rujukan
+focus + context pada butir 4, kosakata komponen pada butir 2, dan ciri
+stutter 12 fps pada butir 9 adalah saduran metode skill *map-animation*
+(iart-ai) yang dinilai pada riset 2026-12-03
+(`riset-peta-diagram-data/riset-skill-peta-animasi.md`): metodenya
+ditulis ulang dengan kata sendiri; skill-nya adalah resep tanpa mesin
+render dan tidak diadopsi sebagai alat — renderer peta gerak tetap
+dibangun di atas renderer peta deterministik kita menurut standar
+PETA.
+
+### Standar eksekusi SKEMA
+
+Skema — diagram, garis waktu, kartu data — dibangun dengan disiplin
+sumber-teks, bukan digambar bebas per produksi.
+
+1. **Sumber teks adalah satu-satunya kebenaran.** Setiap skema ditulis
+   dulu sebagai sumber teks terstruktur (Mermaid, DOT, atau DSL
+   deklaratif sejenis) yang menyatakan isinya: simpul, urutan, angka,
+   label. Sumber teks itulah yang di-review, di-version, dan disimpan;
+   gambar tayang adalah render darinya. Menggambar skema langsung sebagai
+   gambar, atau mengedit gambar hasilnya tanpa mengubah sumber teksnya,
+   dilarang — gambar dan sumber yang berpisah akan berbeda pada produksi
+   berikutnya.
+2. **Render deterministik.** Sumber yang sama, dirender dengan prosedur
+   yang sama, menghasilkan skema yang sama. Perbaikan selalu lewat sumber
+   teks lalu render ulang — tidak pernah lewat menambal gambar hasil.
+3. **Jenis diagram dipilih dari maksud beat, bukan kebiasaan.** Tabel
+   keputusannya:
+
+   | Maksud beat | Bentuk skema |
+   |---|---|
+   | Rangkaian kejadian menurut waktu | Garis waktu (timeline sekuens) |
+   | Sebab → akibat, mekanisme, alur proses | Diagram alir berpanah |
+   | Perbandingan atau besaran angka | Kartu data / chart dari angka lembar fakta |
+   | Struktur, susunan, bagian-dari | Diagram susunan / hierarki |
+   | Isi yang rekaman datanya ada | Bukan skema — itu ARTEFAK-DATA (aturan kejujuran 1 di atas) |
+
+4. **Penyampaian data: angka tinggal di field nilai.** Bila skema
+   menyampaikan data (kartu data, chart, garis waktu berangka), ia
+   dinyatakan dalam pola deklaratif: sebuah **template** (garis waktu
+   sekuens, kartu data grid, dsb.) + **field terstruktur per item**
+   (label, nilai, keterangan) + **blok tema yang dikunci satu film**
+   (palet dan font dinyatakan sekali, dipakai semua skema produksi itu).
+   Angka ditulis satu kali di field nilainya dan dirender oleh prosedur
+   dari field itu; **angka tidak pernah digambar bebas** sebagai teks
+   karangan pada gambar. Atribusi sumber angka tinggal di field
+   keterangan itemnya dan tampil bersama angkanya.
+5. **Perangkat berulang dari satu berkas sumber.** Garis waktu progres
+   dan perangkat SKEMA berulang lain (§4) dibangun dari **satu berkas
+   sumber** yang memuat seluruh penanda/rangkaiannya; setiap kemunculan
+   adalah render dari sumber yang sama dengan **status penanda per
+   kemunculan** dinyatakan di sumber itu (penanda mana yang aktif/maju
+   pada kemunculan ke-n). Menulis ulang garis waktu per kemunculan —
+   sembilan berkas untuk sembilan kali tampil — dilarang: di situlah
+   progres dan gaya berdrift antar-kemunculan.
+6. **Loop QC skema wajib sebelum rakit.** Setiap skema melewati: render →
+   periksa visual hasilnya (label terpotong? tumpang tindih? angka
+   terbaca pada resolusi tayang? arah alur benar?) → perbaiki di sumber
+   teks → render ulang. Skema yang belum melewati loop ini tidak masuk
+   perakitan.
+
+Butir 1–3 adalah saduran prinsip sumber-teks diagram dan tabel keputusan
+jenis diagram; butir 4 adalah saduran pola DSL deklaratif + template +
+blok tema dari mesin infografik yang dinilai pada riset yang sama
+(`riset-peta-diagram-data/riset-skill-diagram-data.md`); butir 6 adalah
+saduran loop periksa-sendiri render → periksa visual → perbaiki. Semua
+ditulis ulang sebagai metode; alat dan kode donornya tidak diadopsi dan
+tidak disalin.
+
+### Perlakuan SKEMA-GERAK
+
+Standar eksekusi SKEMA di atas mengatur skema sebagai gambar; sub-bab
+ini mengatur skema sebagai *gerakan* — pasangan gerak kelas SKEMA,
+sejajar Perlakuan PETA-GERAK untuk kelas PETA. Ia adalah lapisan di
+atas standar itu: disiplin datanya tidak berubah (angka tetap tinggal
+di field nilai, atribusi tetap tampil bersama angkanya, tema tetap
+terkunci satu film); yang ditambah hanyalah perilaku elemennya dari
+waktu ke waktu. Keluarganya dalam praktik adalah *animated data
+visualization* dan *motion infographic* untuk data, serta *draw-on
+schematic* untuk skematik.
+
+1. **Komponen bernama.** Perlakuan ini dirakit dari komponen-komponen
+   bernama baku: *draw-on* (garis/elemen menggambar dirinya sendiri),
+   *count-up* atau *number ticker* (angka menghitung naik ke
+   nilainya), *bar grow* dan *line reveal* (batang tumbuh dari sumbu,
+   garis terungkap mengikuti sumbu waktu), *staggered cascade reveal*
+   (elemen saudara muncul berjenjang satu kurva masuk), *flowing dash*
+   dan *traveling dots* (garis putus mengalir dan titik berjalan pada
+   panah/konektor), *marker pop-in* (penanda muncul di posisinya),
+   *highlight & grey-out* (satu seri tersorot, sisanya abu — gerak
+   perhatian, bukan gerak objek), dan **sinkronisasi beat narasi**
+   (gerak dikunci ke beat yang sedang dinarasikan, bukan berjalan
+   bebas). Spec skema menyebut komponen mana yang dipakai tiap elemen.
+2. **Disiplin determinisme: nilai adalah fungsi frame.** Setiap nilai
+   visual pada setiap saat — posisi, panjang goresan, angka yang
+   tampil, opacity — adalah **fungsi murni dari nomor frame**. Animasi
+   yang bergantung pada jam dinding, timer pustaka, atau loop animasi
+   bawaan alat dilarang: render ulang dari spec yang sama wajib
+   menghasilkan gerak yang identik, dan gerak harus bisa diinspeksi
+   frame per frame. Inilah yang membuat loop QC butir 6 mungkin.
+3. **Kontrak spec: blok `gerak` + daftar `kemunculan[]`.** Spec SKEMA
+   statis (standar SKEMA butir 4) diperluas dua hal. Pertama, satu blok
+   **`gerak`** yang menyatakan per elemen: komponen geraknya (butir 1),
+   durasinya, dan urutannya terhadap elemen lain — urutan bangun skema
+   adalah bagian dari spec, bukan improvisasi saat render. Kedua, untuk
+   perangkat berulang (§4), daftar **`kemunculan[]`** yang menyatakan
+   status progres pada setiap kemunculan (penanda mana sudah selesai,
+   mana aktif, mana belum) — pola yang sama dengan larik `beats` pada
+   spec peta: satu berkas sumber, dan setiap kemunculan adalah render
+   dari sumber itu dengan statusnya.
+4. **Resep baku.** Beberapa gerak punya resep yang tidak dinegosiasikan
+   per produksi:
+   - *Count-up* berjalan **1,2–1,6 detik**, melambat ke akhir
+     (ease-out), dan **berhenti persis di nilai teratribusi** dari
+     field nilainya — angka selama menghitung adalah perantara;
+     satu-satunya angka yang boleh ditahan di layar adalah nilai
+     akhirnya.
+   - Chart dibangun **mengikuti urutan baca**: bingkai dan sumbu lebih
+     dulu, garis referensi menyusul, data menggambar masuk, lalu satu
+     anotasi — penonton tidak pernah disodori chart jadi sebelum
+     kerangkanya terbaca.
+   - Hierarki reveal infografik: **ikon pop → angka count-up →
+     konektor draw-on** — elemen penjelas muncul sesudah yang
+     dijelaskannya, dan satu angka bergerak pada satu waktu.
+   - **Garis sumber/atribusi wajib ikut tampil** bersama data yang
+     bergerak, pada frame akhir dan selama data itu dibahas — gerak
+     tidak pernah memisahkan angka dari sumbernya.
+5. **Mesin: Remotion lokal; mesin kedua tidak diambil.** Lapisan gerak
+   ini dibangun di **Remotion** — mesin yang sudah terbukti di rantai
+   kita dan yang memang bekerja dengan nilai-fungsi-frame. Mesin
+   skematik khusus (Manim) dan mesin tersinkron-narasi (Motion Canvas)
+   dinilai pada riset dan **tidak diambil**: menambah mesin kedua untuk
+   kelas yang sama membeli sedikit kemampuan dengan harga rantai baru.
+   Yang diserap dari Manim hanyalah **kosakata draw-on-nya** — nama
+   beat seperti menggambar garis, menulis label, dan menyorot elemen —
+   sebagai kosakata blok `gerak` untuk beat skematik, diwujudkan
+   sebagai draw-on SVG di dalam komposisi Remotion.
+6. **Loop QC: still dulu → inspeksi → encode.** Sebelum skema gerak
+   di-encode ke video, render **still pada frame-frame kunci** (awal,
+   tengah gerak, frame akhir) dan inspeksi: apakah angka akhir persis
+   nilai teratribusi, label tidak tertutup elemen yang sedang bergerak,
+   urutan bangun sesuai blok `gerak`, frame akhir utuh dan terbaca.
+   Perbaikan selalu lewat spec/sumber teks lalu render ulang — roh yang
+   sama dengan loop QC skema statis (standar SKEMA butir 6), diterapkan
+   pada gerak.
+
+Butir 1–4 dan 6 adalah saduran metode paket skill *data-animation*
+(iart-ai, berbasis Remotion) — disiplin nilai-fungsi-frame, resep
+count-up, hierarki reveal, dan loop still → inspeksi → encode — digabung
+urutan-baca chart dari doktrin data HyperFrames lokal dan kosakata
+draw-on Manim untuk beat skematik; semuanya dinilai pada riset
+2026-12-03 (`riset-peta-diagram-data/riset-skill-motion-data.md`) dan
+ditulis ulang dengan kata sendiri. Tidak ada paket yang diadopsi sebagai
+dependensi: kontrak spec lintas-jenisnya (blok `gerak` +
+`kemunculan[]`) adalah kontrak kita, memperluas standar SKEMA di atas.
+
+## 4. Langkah 3 — Perangkat berulang
+
+Diagram rangkaian — timeline dan sejenisnya — adalah **perangkat bernama**,
+bukan sisipan. Selaras dengan aturan Lane A di `video-creator` (perangkat
+diagram berulang dicatat di `shot_plan.json` sebagai perangkat yang sama
+dengan status progres per beat), planner wajib:
+
+1. **Mendaftarkan perangkatnya** di daftar `perangkat` kontrak: id, nama,
+   shot pengenal (`diperkenalkan_di`), dan daftar semua kemunculannya.
+2. **Merencanakan semua kemunculannya sejak awal** — bukan ditambahkan
+   belakangan. Setiap beat event baru dalam rangkaian yang sama memuat
+   kemunculan perangkat itu dengan `progres` yang menyatakan posisi
+   rangkaian saat itu ("27 Mar — ledakan uap (penanda 2)").
+3. Perangkat yang tampil sekali lalu hilang adalah pelanggaran rencana;
+   lint menegakkannya (kode `timeline-tidak-kembali`).
+
+Perangkat lain (daftar bukti berjalan, peta kawasan yang kembali diisi,
+kartu era) mengikuti pola yang sama bila dipakai sebagai struktur berulang.
+
+## 5. Langkah 4 — Kontrak keluaran + lint
+
+Keluaran planner adalah `shot_plan.json` — satu-satunya antarmuka
+terstruktur mode ini. Per shot wajib ada:
+
+| Kolom | Isi |
+|---|---|
+| `id` | ID shot unik (`SH01`, `SH02`, …) |
+| `baris` | ID baris naskah terkunci yang dicakup shot ini |
+| `jenis_beat` | Jenis beat (§2) |
+| `kelas` | Kelas visual terkunci (§3) |
+| `rute` | Cara kelas diisi: `cari` · `arsip` · `berkas-asli` · `buat` · `generate` |
+| `klaim_narasi` | Klaim yang dibawa baris itu — ditulis **sekali** di sini |
+| `bukti_visual` | Bukti yang wajib terlihat di frame untuk membuktikan klaim itu |
+| `perangkat` | `null`, atau `{ref, progres}` untuk kemunculan perangkat berulang |
+| `durasi` | Anggaran durasi shot (detik) |
+| `alasan_penyimpangan` | Wajib terisi bila kelas menyimpang dari bawaan jenis beat-nya |
+
+Validasi: `python3 -I scripts/rencana_cek.py lint shot_plan.json`
+(`skema` mencetak ringkasan kontrak). Lint **GAGAL** — dan rencana tidak
+turun ke footage-finder — bila:
+
+- ada shot tanpa kelas yang sah;
+- kelas ARTEFAK-DATA ber-rute bukan `berkas-asli`, beat DATA direncanakan
+  sebagai ILUSTRASI-GENERATE, atau POTONGAN-KORAN ber-rute buat/generate;
+- beat LOKASI berkelas bukan PETA tanpa alasan penyimpangan tertulis;
+- perangkat timeline yang sudah diperkenalkan tidak kembali pada beat
+  RANGKAIAN sesudahnya, atau daftar kemunculannya tidak konsisten;
+- ada baris naskah terkunci yang tidak tercakup shot mana pun;
+- skema kontrak dilanggar (kolom wajib kosong, nilai tak dikenal, ID ganda).
+
+Contoh kerja lengkap: `references/contoh-st-helens.md` +
+`references/contoh-shot-plan-st-helens.json` (LOLOS lint).
+
+## 6. Efisiensi
+
+Mode ini dirancang mengikuti doktrin efisiensi-redundansi
+(`rencana-efisiensi-redundansi.md`): efisiensi hanya membuang **redundansi
+sia-sia**; **redundansi pengaman** dipertahankan; kualitas tidak boleh turun.
+Penerapannya di mode ini:
+
+1. **`shot_plan.json` adalah antarmuka terstruktur tunggal antar-tahap.**
+   footage-finder dan video-creator mengonsumsi JSON ini apa adanya.
+   `klaim_narasi` dan `bukti_visual` ditulis **satu kali** oleh planner;
+   tahap sesudahnya **merujuknya by ID shot/baris** dan tidak menulis ulang
+   klaim atau tuntutan bukti dari naskah. Satu fakta, satu sumber kebenaran,
+   satu tempat menulisnya.
+2. **Pemeriksaan mekanis hidup di `rencana_cek.py`, bukan di penilaian
+   agen.** Semua aturan mode ini yang mistarnya terkodifikasi — kelas
+   terkunci, artefak asli, peta-untuk-lokasi, timeline kembali, cakupan
+   baris — diperiksa skrip secara deterministik. Pemeriksaan yang bisa
+   di-lint **tidak boleh digantikan** penilaian agen yang diulang di tiap
+   produksi; penilaian manusia dicadangkan untuk yang belum terkodifikasi
+   (apakah peta ini *bagus*, apakah foto ini *layak*).
+3. **Planner tidak menurunkan ulang hasil tahap lain.** Naskah terkunci
+   dirujuk per ID baris, bukan dibaca ulang untuk ditafsir ulang;
+   spesifikasi Lapis K dirujuk sebagai pembanding, bukan dibaca penuh untuk
+   diturunkan menjadi kelas — kelas diputuskan dari jenis beat + tabel
+   pemetaan §3. Yang sudah diputuskan tahap lain dan tercatat, dipakai,
+   bukan dikerjakan ulang.
+4. **Batasnya — yang TIDAK dipangkas mode ini:** gerbang relevansi manusia
+   di footage-finder (apakah aset terpilih sungguh membuktikan klaimnya) dan
+   verifikasi lisensi per berkas di halaman berkas adalah **redundansi
+   pengaman** — pengulangan yang menangkap kesalahan. Mode ini tidak
+   melemahkan, menggantikan, atau memberi jalan pintas pada keduanya;
+   `shot_plan.json` yang LOLOS lint bukan bukti relevansi dan bukan bukti
+   lisensi.
+
+## Catatan saduran
+
+Mode ini ditulis sendiri di atas tulang punggung story-and-shots. Tiga
+metode disadur — ditulis ulang dengan kata sendiri, tanpa menyalin teks
+atau kode — dari skill berlisensi MIT (menurut laporan riset
+`riset-shot-planner/perbandingan-shot-planner.md`):
+
+- **dungnotnull/documentary-storyboard-archival-finder** — gagasan taksonomi
+  shot berorientasi arsip dan kolom keputusan sumber per shot di daftar
+  shot. Di sini kosakatanya diperluas ke sembilan kelas §3 dan keputusannya
+  dikunci saat rencana, bukan biner arsip/original.
+- **ANVEAI/motion-pack (story-script)** — pola keluaran sebagai kontrak
+  JSON berskema yang diperiksa skrip lint dan menjadi gerbang sebelum tahap
+  berikutnya bergerak. `rencana_cek.py` adalah penulisan sendiri pola itu
+  untuk kontrak mode ini.
+- **calesthio/generative-media-skills (documentary-montage-production)** —
+  doktrin kejujuran bukti: taksonomi tipe sumber, larangan menyamarkan
+  generate sebagai bukti, dan aturan mengalihkan bukti lemah ke diagram,
+  dokumen, atau kartu era yang jujur.
+
+Jenis beat isi (§2) dan perencanaan perangkat berulang (§4) tidak ditemukan
+di satu pun kandidat riset; keduanya dibangun di sini dari vonis G-HUMAN
+St. Helens dan aturan perangkat berulang Lane A di `video-creator`.
