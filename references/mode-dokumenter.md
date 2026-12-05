@@ -99,6 +99,140 @@ bukti yang disadur — lihat catatan saduran):
    ilustratif dan dilabeli ilustrasi; ia gugur sebagai kelas begitu shot-nya
    berfungsi sebagai bukti (data, dokumen, koran, foto tokoh nyata).
 
+### Rute REKONSTRUKSI — kejadian yang dibangun ulang (rekonstruksi v1, 2026-12-03)
+
+**[T] — belum ada produksi pembuktian yang lolos G-HUMAN dengan shot rekonstruksi.** Bukti kemampuan v1 ada di `workspace/uji-rekonstruksi/` (satu klip parallax + satu klip threejs); render bukti bukan produksi pembuktian.
+
+Kelas visual di §3 tidak bertambah. **REKONSTRUKSI adalah rute bernama**
+(rute pengisiannya hidup di footage-finder §3.5) untuk beat yang isinya
+kejadian/mekanisme/ruang yang harus *dibangun ulang* karena rekaman
+aslinya tidak ada atau tidak terjangkau — bentuk bernama dari "animasi
+berlabel" yang selama ini hanya disebut sepintas di baris RANGKAIAN §3.
+Dua mesin, dipilih dari **bentuk isi beat**:
+
+| Bentuk isi beat | Mesin | Kelas & gerak di rencana |
+|---|---|---|
+| Momen yang bahan datarnya ada (foto/ilustrasi peristiwa/tempatnya) dan kamera cukup mendekat/menggeser di atasnya | **PARALLAX-2.5D** | Kelas still-nya (ARSIP-STILL / ILUSTRASI-GENERATE); `gerak=parallax` |
+| Klimaks kejadian di ruang yang tak terjangkau footage (kabin pesawat di dalam badai, ruang tertutup, bawah air/tanah) | **THREEJS-3D** | ANIMASI, `rute: buat`, `gerak=isi` |
+| Mekanisme di dalam ruang: cara kerja alat/kunci/sistem, sebab-akibat yang bagian-bagiannya bergerak | **THREEJS-3D** | ANIMASI, `rute: buat`, `gerak=isi` |
+| Gerak menembus ruang / perjalanan yang sudut pandangnya harus berubah selama shot | **THREEJS-3D** | ANIMASI, `rute: buat`, `gerak=isi` |
+| Angka, dokumen, rekaman instrumen | **dilarang** | ARTEFAK-DATA / SKEMA (aturan kejujuran 1–3) |
+
+**Larangan keras pemilihan mesin.** Parallax adalah gerak *di atas gambar
+datar*: sudut pandang tidak berubah dan tidak ada objek yang berakting.
+Beat yang menuntut kamera mengorbit/melihat sisi lain objek, menembus
+ruang, atau objek/figur bergerak di dalam ruang **tidak boleh**
+direncanakan sebagai parallax — itu wilayah THREEJS-3D, dan memaksakan
+parallax di sana menghasilkan persis kegagalan "slide bergerak" yang
+dikritik pada film Juliane-Fern. Sebaliknya, beat yang bahan datarnya
+kuat tidak dinaikkan ke threejs tanpa alasan: threejs adalah mesin
+termahal di rute ini dan pemilihannya beralasan tertulis di `catatan`
+shot (biaya G-BIAYA di video-creator berlaku).
+
+**Spesifikasi rencana.** Shot yang memakai rute ini memuat bidang
+`rekonstruksi` (kontrak §5):
+
+```json
+"rekonstruksi": {
+  "mesin": "parallax-2.5d | threejs-3d",
+  "acuan_ref": "id aset still dasar (parallax) / bahan acuan pemodelan (threejs)",
+  "panggung_ref": "id panggung 3D terkunci seri (khusus threejs; null untuk parallax)",
+  "label_layar": "REKONSTRUKSI"
+}
+```
+
+Aturan yang mengikat perencana:
+
+1. **Klimaks kejadian yang tak terjangkau footage direncanakan sebagai
+   rekonstruksi sejak rencana** — bukan ditemukan sebagai celah di tengah
+   pencarian. Beat ADEGAN/RANGKAIAN yang momen puncaknya tidak mungkin
+   punya rekaman (detik-detik kecelakaan, mekanisme gagal, momen di
+   ruang tertutup) adalah kandidat bawaan rute ini.
+2. **Label kejujuran medium dikunci di rencana.** `label_layar` wajib
+   terisi untuk setiap shot rekonstruksi; rekonstruksi tidak pernah
+   menyamar sebagai rekaman asli (selaras aturan kejujuran 2 di atas dan
+   perlakuan generate AI di footage-finder).
+3. **Figur manusia dalam rekonstruksi tanpa wajah atau siluet** —
+   termasuk figur 3D (register manekin monokrom, lihat video-creator
+   Lane A §5a). Tokoh nyata tidak dimodelkan berwajah.
+4. **Akurasi dibangun dari acuan, bukan ingatan.** `acuan_ref` menunjuk
+   bahan yang digerbangi footage-finder (still dasar untuk parallax;
+   foto acuan pemodelan untuk threejs). Varian kendaraan, tata ruang,
+   dan arah geografi adegan mengikuti acuan itu; yang tidak ada acuannya
+   dinyatakan di `catatan` sebagai zona rekonstruksi bebas, bukan fakta.
+5. **Gerak threejs adalah `isi`, bukan `bangun`.** Klip threejs bergerak
+   di dalam isinya seperti footage; yang membedakannya dari FOOTAGE
+   adalah kelasnya (ANIMASI), rutenya (`buat`), dan bidang
+   `rekonstruksi`-nya. Parallax tetap `gerak=parallax` (§3a).
+
+### Sadar-alat — metode eksekusi konkret per shot (perintah user, 2026-12-03 21:51)
+
+Kelas visual menjawab *jenis gambar apa*; ia tidak menjawab *dibuat
+dengan alat apa dan oleh siapa*. Planner mode ini **sadar-alat secara
+eksplisit**: setiap shot menamai **metode eksekusi konkretnya** dari
+inventaris kemampuan yang benar-benar kita miliki — bukan metode yang
+dibayangkan ada. Shot tanpa metode bernama adalah rencana yang belum
+lengkap (lint `tanpa-metode`, §5).
+
+Kosakata metode (tertutup; metode di luar daftar ini tidak sah):
+
+| `metode` | Alat konkret | `pengeksekusi` bawaan | Melayani |
+|---|---|---|---|
+| `FOOTAGE-CARI` | Pencarian footage-finder (stok/arsip daring, gerbang G-FOOTAGE) | `footage-finder` | FOOTAGE / POTONGAN-VIDEO, `rute: cari` |
+| `FOOTAGE-ARSIP-LOKAL` | Berkas footage yang sudah ada di arsip lokal produksi (tanpa pencarian baru) | `agen-produksi` | FOOTAGE / POTONGAN-VIDEO, `rute: arsip` (nama resmi ditambahkan tahap 3, 2026-12-03 — temuan Sonnet T2) |
+| `POTONGAN-VIDEO-ARSIP` | Potong dari video panjang/arsip yang sudah di tangan (EDL + potong) | `agen-produksi` | POTONGAN-VIDEO, `rute: arsip` |
+| `ARSIP-STILL` | Foto/dokumen gambar arsip (footage-finder atau arsip lokal) | `footage-finder` | ARSIP-STILL / POTONGAN-KORAN |
+| `ARTEFAK-DATA-ASLI` | Berkas asli apa adanya (grafik instrumen, dokumen, tangkapan data) | `agen-produksi` | ARTEFAK-DATA, `rute: berkas-asli` |
+| `PETA-VEKTOR` | Renderer `scripts/peta_gerak.py` (peta garis dari data geo asli) | `agen-produksi` | PETA |
+| `PETA-GERAK` | Renderer yang sama, mode bangun gerak (fly-to / route build) | `agen-produksi` | PETA dengan `gerak=bangun` |
+| `PETA-SATELIT` | Alas citra satelit terbuka pada renderer yang sama (`alas: satelit`; ekstensi selesai & terbukti pada render bukti Peraliya, 2026-12-03 — cache citra bersifat lokal per lingkungan, lihat aturan 4) | `agen-produksi` | PETA yang klaimnya menuntut citra permukaan asli |
+| `SKEMA` | Pembangun skema produksi (skrip grafis produksi) | `agen-produksi` | SKEMA diam (wajib `alasan_diam`) |
+| `SKEMA-GERAK` | Pembangun skema yang sama, mode bangun bertahap | `agen-produksi` | SKEMA dengan `gerak=bangun` |
+| `PARALLAX-2.5D` | Jalur parallax Lane A (peta kedalaman + lapis + komposit) | `agen-produksi` | Still/ilustrasi dengan `gerak=parallax` (Rute REKONSTRUKSI) |
+| `THREEJS-3D` | Adegan threejs-scenes + render headless deterministik | `agen-produksi` | ANIMASI rekonstruksi ruang/aksi (Rute REKONSTRUKSI) |
+| `ANIMASI-2D` | Grafis bergerak 2D non-data/non-3D (Remotion/komposit kode: judul bergerak, grafis penjelas non-skema) | `agen-produksi` | ANIMASI, `rute: buat` (nama resmi ditambahkan tahap 3, 2026-12-03 — temuan Sonnet T2) |
+| `ILUSTRASI-PROSEDURAL` | Ilustrasi digambar prosedural dengan kode (bukan generate AI), berlabel ilustrasi | `agen-produksi` | ILUSTRASI-GENERATE, `rute: buat` (nama resmi ditambahkan tahap 3, 2026-12-03 — temuan Sonnet T2; pola substitusi berlabel pada St. Helens v2 C2-02) |
+| `GEMINI-GENERATE` | Gemini web — gambar diam (generate AI) | **`agen perencana-browser`** | ILUSTRASI-GENERATE, `rute: generate` |
+| `I2V` | Image-to-video dari still yang disetujui (Flow/Veo lewat browser agen perencana) — untuk beat klimaks ilustrasi (Standar eksekusi ILUSTRASI butir 7) | **`agen perencana-browser`** | ILUSTRASI-GENERATE, `rute: generate`, `gerak=isi` (nama resmi ditambahkan tahap 3, 2026-12-03 — temuan Sonnet T2) |
+
+Aturan memilih (dari niat beat, sesudah kelas dikunci):
+
+1. **Metode mengikuti kelas + rute + gerak**, sesuai kolom "Melayani".
+   Kombinasi yang tidak konsisten (mis. ARTEFAK-DATA dengan metode
+   generate, PETA diam dengan metode PETA-GERAK) = lint
+   `metode-tak-sesuai-kelas`.
+2. **`pengeksekusi` dicatat per shot, tidak diasumsikan.** Nilai sah:
+   `agen-produksi` · `footage-finder` · `agen perencana-browser` ·
+   `skrip-renderer`. Bawaan tabel boleh diganti hanya bila penggantinya
+   benar-benar memegang alatnya, dan penggantian itu terlihat di rencana.
+3. **GEMINI-GENERATE dan I2V selalu ber-`pengeksekusi: agen perencana-browser`.**
+   Generate gambar diam dan generate klip I2V hanya bisa dieksekusi
+   tangan browser agen perencana — agen produksi tidak memegang aksesnya
+   (tembok C-09/C2-02: shot GENERATE mati dua kali di dalam sesi agen
+   produksi pada St. Helens v1/v2). Menulis pengeksekusi lain untuk
+   metode ini = lint `generate-salah-pengeksekusi`. Dengan pengeksekusi
+   tercatat di rencana, jeda delegasi antar-tahap (bentuk orkestrasi
+   rantai) mengarahkan shot itu ke agen perencana pada titik delegasinya,
+   bukan menemukannya gagal di tengah produksi.
+4. **PETA-SATELIT dirujuk dengan sadar statusnya.** Ekstensi renderernya
+   selesai dan terbukti (render bukti Peraliya di atas citra Sentinel-2
+   cloudless, 2026-12-03); tetapi cache citranya bersifat lokal per
+   lingkungan — planner mencatat di `catatan` fallback-nya (PETA-VEKTOR)
+   bila lingkungan produksi tidak memegang cache wilayah shot itu.
+5. **Metode baru masuk kosakata hanya lewat perubahan skill ini** —
+   planner tidak mengarang nama metode di rencana; kemampuan yang belum
+   punya nama di tabel ini belum bisa direncanakan.
+6. **Shot dua langkah ditulis sebagai dua langkah.** Shot yang
+   eksekusinya bertahap — bawaan: still di-generate lalu diberi gerak
+   parallax — menulis `metode` dan `pengeksekusi` sebagai **list sama
+   panjang**, berpasangan per posisi: `"metode": ["GEMINI-GENERATE",
+   "PARALLAX-2.5D"], "pengeksekusi": ["agen perencana-browser",
+   "agen-produksi"]`. Bentuk ini menjaga ketergantungan pada agen perencana
+   tetap terlihat di rencana (ia tidak boleh tenggelam ke dalam satu
+   kolom tunggal). Setiap langkah diperiksa lint satu per satu:
+   kosakata, konsistensi kelas/rute/gerak, dan aturan pengeksekusi
+   generate berlaku per langkah.
+
 ### Standar eksekusi PETA
 
 Kelas dikunci di rencana (§3); cara peta itu *dibuat* diatur di sini, dan
@@ -277,6 +411,21 @@ ditulis ulang dengan kata sendiri; skill-nya adalah resep tanpa mesin
 render dan tidak diadopsi sebagai alat — renderer peta gerak tetap
 dibangun di atas renderer peta deterministik kita menurut standar
 PETA.
+
+**Renderer: `scripts/peta_gerak.py`** (dibangun 2026-12-03, keputusan
+user). Renderer bernama untuk perlakuan ini: satu spec JSON per peta
+(termasuk larik `beats` butir 3 dan `redup_konteks` butir 4) dirender
+deterministik menjadi MP4 1920×1080 di area gambar pita, dari data
+Natural Earth + OSM, dengan tema terkunci per seri (tema pertama:
+`krem-peraliya`). Komponen v1: fly-to + marker drop, route animation
+dari geometri jalur asli (diselesaikan dari graf way OSM — bukan
+garis lurus), fly-along, spotlight dimming, label callout; semua teks
+dijepit ke area aman butir 8 standar PETA dan baris sumber selalu
+tampil. Cara pakai, format spec lengkap, dan batasan v1:
+`references/peta-gerak.md`; contoh spec yang sudah dirender:
+`references/contoh-spec-peta-gerak-peraliya.json`. Status perlakuan
+ini tetap **[T]** sampai ada produksi peta-gerak yang lolos G-HUMAN —
+render bukti renderer bukan produksi pembuktian.
 
 ### Standar eksekusi SKEMA
 
@@ -542,7 +691,10 @@ redundansi yang disengaja. Lint: `aset-ulang` (§5).
 
 **Bawaan gerak (SS-3).** PETA untuk LOKASI/PERJALANAN -> `gerak=bangun`
 (fly-to / route animation). SKEMA untuk RANGKAIAN/DATA -> `gerak=bangun`
-(draw-on / count-up). `diam` hanya sah dengan `alasan_diam`.
+(draw-on / count-up). `diam` hanya sah dengan `alasan_diam`. Shot
+REKONSTRUKSI threejs -> `gerak=isi`; shot rekonstruksi parallax ->
+`gerak=parallax` (sub-bab Rute REKONSTRUKSI, §3) (rekonstruksi v1,
+2026-12-03).
 
 ## 4. Langkah 3 — Perangkat berulang
 
@@ -584,6 +736,8 @@ terstruktur mode ini. Per shot wajib ada:
 | `alasan_diam`, `benda_bergerak_utama`, `keadaan_awal_akhir` | Opsional; wajib sesuai §3a (PETA/SKEMA diam; beat >=8 dtk pada `versi_skema` 2) |
 | `aset_ref`, `crop_detail` | Opsional: `aset_ref` = id/path aset yang dimaksud; `crop_detail` = crop/detail yang jelas berbeda dari pemakaian lain aset itu. Wajib sesuai anggaran tampil aset §3a (perbaikan C3/A5, 2026-12-03) |
 | `label_layar`, `brief` | Wajib (non-kosong) pada shot ILUSTRASI-GENERATE bila `versi_skema` 2: `label_layar` = teks label "ILUSTRASI" di layar; `brief` = brief gambar turunan klaim_narasi + daftar yang tidak boleh diklaim (Standar eksekusi ILUSTRASI) (perbaikan C6/A1, 2026-12-03) |
+| `rekonstruksi` | Opsional; **wajib** bila shot memakai Rute REKONSTRUKSI: `{mesin: parallax-2.5d \| threejs-3d, acuan_ref, panggung_ref (threejs saja), label_layar}` — bentuk lengkap dan aturannya di sub-bab Rute REKONSTRUKSI (§3). Penegakan lint untuk bidang ini belum ada — statusnya [T], diperiksa manual di gerbang rencana sampai `rencana_cek.py` diperluas (rekonstruksi v1, 2026-12-03) |
+| `metode`, `pengeksekusi` | **Wajib pada setiap shot** (sadar-alat, perintah user 2026-12-03 21:51): `metode` = metode eksekusi konkret dari kosakata tertutup di sub-bab Sadar-alat (§3) — string untuk satu langkah, atau list string untuk shot dua langkah (berpasangan posisi dengan `pengeksekusi`); `pengeksekusi` = siapa yang benar-benar mengeksekusinya (`agen-produksi` · `footage-finder` · `agen perencana-browser` · `skrip-renderer`). GEMINI-GENERATE dan I2V wajib ber-pengeksekusi `agen perencana-browser`. **Ditegakkan `rencana_cek.py`** dengan tiga kode di bawah (penegakan dipasang tahap 3 rantai malam, 2026-12-03, menutup temuan Sonnet T1/T2) |
 
 Validasi: `python3 -I scripts/rencana_cek.py lint shot_plan.json`
 (`skema` mencetak ringkasan kontrak). Lint **GAGAL** — dan rencana tidak
@@ -599,6 +753,7 @@ turun ke footage-finder — bila:
 - `aset-ulang`: `aset_ref` non-kosong yang sama muncul di >2 shot, kecuali tiap shot ke-3+ punya `crop_detail` non-kosong dan klaim_narasi berbeda (perangkat terdaftar dikecualikan) (perbaikan C3/A5, 2026-12-03);
 - (`gerak`/`peran_ritme` bernilai di luar enumerasi: `gerak-tak-sah`; PETA/SKEMA/ILUSTRASI-GENERATE `gerak=diam` tanpa `alasan_diam`: `diam-tanpa-alasan` (ILUSTRASI ditambahkan C6/A1, 2026-12-03); beat >=8 dtk tanpa kartu beat pada rencana `"versi_skema": 2`: `beat-card-kosong`; beat PERJALANAN bukan-PETA tanpa alasan: `lokasi-bukan-peta`) (perbaikan C2/A1-A3-A4, 2026-12-03);
 - `ilustrasi-tanpa-label-brief`: shot ILUSTRASI-GENERATE tanpa `label_layar` atau `brief` non-kosong, hanya pada rencana `"versi_skema": 2` (perbaikan C6/A1, 2026-12-03);
+- `tanpa-metode`: ada shot tanpa `metode` dari kosakata tertutup sub-bab Sadar-alat (§3) atau tanpa `pengeksekusi` yang sah — rencana belum lengkap dan tidak turun ke tahap berikutnya; `metode-tak-sesuai-kelas`: metode tidak konsisten dengan kelas/rute/gerak shot-nya; `generate-salah-pengeksekusi`: metode GEMINI-GENERATE atau I2V dengan pengeksekusi selain `agen perencana-browser` (perintah user 2026-12-03 21:51; ketiganya **ditegakkan `rencana_cek.py`** sejak tahap 3 rantai malam 2026-12-03 — berlaku untuk semua rencana, tidak digerbang `versi_skema`);
 - skema kontrak dilanggar (kolom wajib kosong, nilai tak dikenal, ID ganda).
 
 Contoh kerja lengkap: `references/contoh-st-helens.md` +

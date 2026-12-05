@@ -8,7 +8,10 @@ Subperintah:
 Hanya stdlib. Ritme & gerak (perbaikan C2/A1-A3-A4, 2026-12-03): pelanggaran gerak-tak-sah,
 diam-tanpa-alasan, beat-card-kosong, ilustrasi-tanpa-label-brief (hanya bila "versi_skema": 2); peringatan
 (sementara, jadi pelanggaran setelah kalibrasi) ritme-seragam, tanpa-hold,
-tanpa-montase, diam-dominan, gerak-kosong, kartu-beruntun. Kontrak dan aturan lengkapnya di `references/mode-dokumenter.md`.
+tanpa-montase, diam-dominan, gerak-kosong, kartu-beruntun. Sadar-alat (perintah user 2026-12-03 21:51;
+penegakan dipasang tahap 3 rantai malam 2026-12-03, menutup temuan Sonnet T1/T2): pelanggaran
+tanpa-metode, metode-tak-sesuai-kelas, generate-salah-pengeksekusi — berlaku untuk SEMUA rencana
+(tidak digerbang versi_skema). Kontrak dan aturan lengkapnya di `references/mode-dokumenter.md`.
 Lint ini GERBANG, bukan penasihat: pelanggaran = GAGAL (exit 1), rencana tidak
 boleh turun ke footage-finder sebelum LOLOS. Jalankan dengan
 `python3 -I scripts/rencana_cek.py lint <berkas>`.
@@ -26,6 +29,92 @@ PERAN_RITME = ["biasa", "hold", "montase"]
 
 RUTE = ["cari", "arsip", "berkas-asli", "buat", "generate"]
 RUTE_ASLI = ["cari", "arsip", "berkas-asli"]  # rute yang mengantarkan berkas yang sudah ada
+
+# Sadar-alat (perintah user 2026-12-03 21:51; kosakata ditutup + ditegakkan tahap 3, 2026-12-03):
+# metode eksekusi konkret per shot dari inventaris kemampuan yang benar-benar dimiliki rantai.
+# I2V, ANIMASI-2D, ILUSTRASI-PROSEDURAL, FOOTAGE-ARSIP-LOKAL adalah nama resmi yang ditambahkan
+# tahap 3 (temuan Sonnet T2: kasus yang diwajibkan skill sendiri sebelumnya tak punya nama).
+METODE = ["FOOTAGE-CARI", "FOOTAGE-ARSIP-LOKAL", "POTONGAN-VIDEO-ARSIP", "ARSIP-STILL",
+          "ARTEFAK-DATA-ASLI", "PETA-VEKTOR", "PETA-GERAK", "PETA-SATELIT",
+          "SKEMA", "SKEMA-GERAK", "PARALLAX-2.5D", "THREEJS-3D", "ANIMASI-2D",
+          "ILUSTRASI-PROSEDURAL", "GEMINI-GENERATE", "I2V"]
+PENGEKSEKUSI = ["agen-produksi", "footage-finder", "agen perencana-browser", "skrip-renderer"]
+# Metode generate yang hanya bisa dieksekusi tangan browser agen perencana (tembok C-09/C2-02).
+METODE_KOWALSKI = ["GEMINI-GENERATE", "I2V"]
+
+
+def cek_konsistensi_metode(m, s):
+    """Kembalikan string masalah bila metode m tidak konsisten dengan kelas/rute/gerak
+    shot s, selain itu None. kelas/rute shot diasumsikan sudah sah (diperiksa pemanggil)."""
+    kelas, rute, gerak = s.get("kelas"), s.get("rute"), s.get("gerak")
+    if m == "FOOTAGE-CARI":
+        if kelas not in ("FOOTAGE", "POTONGAN-VIDEO") or rute != "cari":
+            return "FOOTAGE-CARI hanya melayani FOOTAGE/POTONGAN-VIDEO ber-rute 'cari'"
+    elif m == "FOOTAGE-ARSIP-LOKAL":
+        if kelas not in ("FOOTAGE", "POTONGAN-VIDEO") or rute != "arsip":
+            return "FOOTAGE-ARSIP-LOKAL hanya melayani FOOTAGE/POTONGAN-VIDEO ber-rute 'arsip' (berkas sudah di tangan)"
+    elif m == "POTONGAN-VIDEO-ARSIP":
+        if kelas != "POTONGAN-VIDEO" or rute != "arsip":
+            return "POTONGAN-VIDEO-ARSIP hanya melayani POTONGAN-VIDEO ber-rute 'arsip'"
+    elif m == "ARSIP-STILL":
+        if kelas not in ("ARSIP-STILL", "POTONGAN-KORAN") or rute not in ("cari", "arsip"):
+            return "ARSIP-STILL hanya melayani ARSIP-STILL/POTONGAN-KORAN ber-rute 'cari'/'arsip'"
+    elif m == "ARTEFAK-DATA-ASLI":
+        if kelas != "ARTEFAK-DATA" or rute != "berkas-asli":
+            return "ARTEFAK-DATA-ASLI hanya melayani ARTEFAK-DATA ber-rute 'berkas-asli'"
+    elif m == "PETA-VEKTOR":
+        if kelas != "PETA" or gerak not in (None, "diam", "kamera"):
+            return "PETA-VEKTOR hanya melayani PETA diam/kamera (PETA ber-gerak=bangun memakai PETA-GERAK)"
+    elif m == "PETA-GERAK":
+        if kelas != "PETA" or gerak != "bangun":
+            return "PETA-GERAK hanya melayani PETA ber-gerak=bangun"
+    elif m == "PETA-SATELIT":
+        if kelas != "PETA" or gerak not in (None, "diam", "kamera", "bangun"):
+            return "PETA-SATELIT hanya melayani kelas PETA (alas citra satelit renderer peta)"
+    elif m == "SKEMA":
+        if kelas != "SKEMA" or gerak not in (None, "diam", "kamera"):
+            return "SKEMA hanya melayani SKEMA diam/kamera (SKEMA ber-gerak=bangun memakai SKEMA-GERAK)"
+    elif m == "SKEMA-GERAK":
+        if kelas != "SKEMA" or gerak != "bangun":
+            return "SKEMA-GERAK hanya melayani SKEMA ber-gerak=bangun"
+    elif m == "PARALLAX-2.5D":
+        if kelas not in ("ARSIP-STILL", "ILUSTRASI-GENERATE") or gerak != "parallax":
+            return "PARALLAX-2.5D hanya melayani still/ilustrasi (ARSIP-STILL/ILUSTRASI-GENERATE) ber-gerak=parallax"
+    elif m == "THREEJS-3D":
+        if kelas != "ANIMASI" or rute != "buat" or gerak not in (None, "isi"):
+            return "THREEJS-3D hanya melayani ANIMASI ber-rute 'buat' ber-gerak=isi (Rute REKONSTRUKSI)"
+    elif m == "ANIMASI-2D":
+        if kelas != "ANIMASI" or rute != "buat":
+            return "ANIMASI-2D hanya melayani ANIMASI non-3D ber-rute 'buat' (grafis bergerak non-data)"
+    elif m == "ILUSTRASI-PROSEDURAL":
+        if kelas != "ILUSTRASI-GENERATE" or rute != "buat":
+            return "ILUSTRASI-PROSEDURAL hanya melayani ILUSTRASI-GENERATE ber-rute 'buat' (ilustrasi digambar kode, berlabel)"
+    elif m == "GEMINI-GENERATE":
+        if kelas != "ILUSTRASI-GENERATE" or rute != "generate":
+            return "GEMINI-GENERATE hanya melayani ILUSTRASI-GENERATE ber-rute 'generate'"
+    elif m == "I2V":
+        if kelas != "ILUSTRASI-GENERATE" or rute != "generate" or gerak not in (None, "isi"):
+            return "I2V hanya melayani ILUSTRASI-GENERATE ber-rute 'generate' ber-gerak=isi (Standar eksekusi ILUSTRASI butir 7)"
+    return None
+
+
+def langkah_shot(s):
+    """Normalisasi metode/pengeksekusi shot menjadi daftar langkah (metode, pengeksekusi).
+    Bentuk sah: keduanya string (satu langkah), atau keduanya list sama panjang (banyak
+    langkah — mis. generate lalu parallax, dua pengeksekusi dalam satu shot).
+    Kembalikan (langkah, pesan_galat): tepat satu yang None."""
+    m, p = s.get("metode"), s.get("pengeksekusi")
+    if isinstance(m, list) or isinstance(p, list):
+        if not (isinstance(m, list) and isinstance(p, list)):
+            return None, "metode dan pengeksekusi harus sama-sama string atau sama-sama list"
+        if not m:
+            return None, "metode list kosong"
+        if len(m) != len(p):
+            return None, f"metode ({len(m)} langkah) dan pengeksekusi ({len(p)}) tidak sama panjang — tiap langkah wajib pengeksekusinya sendiri"
+        return list(zip(m, p)), None
+    if m is None or p is None:
+        return None, "metode/pengeksekusi hilang"
+    return [(m, p)], None
 
 SKEMA_SHOT = {
     "id": "string, unik (mis. SH01)",
@@ -48,6 +137,8 @@ SKEMA_SHOT = {
     "brief": "brief gambar (klaim_narasi + yang TIDAK boleh diklaim); wajib non-kosong bila kelas ILUSTRASI-GENERATE dan versi_skema == 2 (perbaikan C6/A1, 2026-12-03)",
     "aset_ref": "opsional: id/path aset yang dimaksud; aset sama muncul di >2 shot = pelanggaran aset-ulang kecuali shot ke-3+ ber-crop_detail (perbaikan C3/A5, 2026-12-03)",
     "crop_detail": "opsional: crop/detail yang jelas berbeda dari pemakaian lain aset yang sama + klaim_narasi berbeda; wajib pada shot ke-3+ pemakai aset_ref yang sama (perbaikan C3/A5, 2026-12-03)",
+    "metode": "WAJIB (sadar-alat): metode eksekusi konkret dari kosakata tertutup METODE — string (satu langkah) atau list string (banyak langkah, mis. generate lalu parallax); hilang/di luar kosakata = pelanggaran tanpa-metode",
+    "pengeksekusi": "WAJIB (sadar-alat): siapa yang benar-benar mengeksekusi (agen-produksi | footage-finder | agen perencana-browser | skrip-renderer) — string, atau list sama panjang dengan metode bila banyak langkah; GEMINI-GENERATE/I2V wajib agen perencana-browser (generate-salah-pengeksekusi)",
 }
 
 
@@ -186,6 +277,37 @@ def lint(path):
                 salah(sid, "skema", "perangkat harus null atau {ref, progres}")
             elif not (pr.get("progres") or "").strip():
                 salah(sid, "skema", f"perangkat {pr['ref']}: status progres pada kemunculan ini kosong")
+
+        # Sadar-alat (perintah user 2026-12-03 21:51; penegakan dipasang tahap 3, menutup
+        # temuan Sonnet T1/T2): setiap shot wajib menamai metode eksekusi konkretnya dari
+        # kosakata tertutup + pengeksekusi yang benar-benar memegang alatnya. Berlaku untuk
+        # SEMUA rencana (kewajiban kontrak §5 tidak digerbang versi_skema).
+        langkah, galat_langkah = langkah_shot(s)
+        if galat_langkah:
+            salah(sid, "tanpa-metode",
+                  f"{galat_langkah} — setiap shot wajib menamai metode eksekusi konkretnya dari kosakata "
+                  f"tertutup sub-bab Sadar-alat (mode-dokumenter.md §3) dan pengeksekusi yang memegang alatnya; "
+                  "rencana tanpa itu belum lengkap dan tidak turun ke tahap berikutnya")
+        else:
+            for m, p in langkah:
+                if m not in METODE:
+                    salah(sid, "tanpa-metode",
+                          f"metode {m!r} tidak dikenal — kosakata metode tertutup: {', '.join(METODE)}; "
+                          "metode baru masuk hanya lewat perubahan skill")
+                if p not in PENGEKSEKUSI:
+                    salah(sid, "tanpa-metode",
+                          f"pengeksekusi {p!r} tidak dikenal (pilihan: {', '.join(PENGEKSEKUSI)})")
+                if m in METODE and kelas in KELAS and rute in RUTE:
+                    masalah = cek_konsistensi_metode(m, s)
+                    if masalah:
+                        salah(sid, "metode-tak-sesuai-kelas",
+                              f"metode {m} tidak konsisten dengan shot ini (kelas {kelas}, rute {rute}, "
+                              f"gerak {gerak}): {masalah}")
+                if m in METODE_KOWALSKI and p in PENGEKSEKUSI and p != "agen perencana-browser":
+                    salah(sid, "generate-salah-pengeksekusi",
+                          f"metode {m} ber-pengeksekusi {p!r} — generate gambar/klip hanya bisa dieksekusi "
+                          "tangan browser agen perencana (tembok C-09/C2-02); tulis pengeksekusi 'agen perencana-browser' "
+                          "agar jeda delegasi mengarahkannya sejak rencana")
 
     # --- perangkat berulang ---
     urutan = {s.get("id"): i for i, s in enumerate(shots) if isinstance(s, dict)}
@@ -343,6 +465,8 @@ def cmd_skema():
     for k, v in SKEMA_SHOT.items():
         print(f"  {k}: {v}")
     print("akar opsional: versi_skema (2 = kartu beat wajib untuk shot berdurasi >= 8 dtk)")
+    print(f"METODE: {', '.join(METODE)}")
+    print(f"PENGEKSEKUSI: {', '.join(PENGEKSEKUSI)}")
     print(f"GERAK: {', '.join(GERAK)}")
     print(f"PERAN_RITME: {', '.join(PERAN_RITME)}")
     print(f"JENIS_BEAT: {', '.join(JENIS_BEAT)}")

@@ -57,6 +57,7 @@ run.
 
 ## Version history
 
+- **1.2.0** (2026-12-05) — documentary-mode standards items 4–8, hardened by the Peraliya v2 production and its human-gate rounds: (4) a radius/zone schema must mark and label its centre point; (5) the wide→close zoom order is checked on *every* map shot, not only the first; (6) a procedural schema must pass the read test — a viewer seeing only the diagram can state what it depicts; (7) neighbouring labels on range/comparison graphics must be staggered, with the OCR gate's stacked-text blind spot stated honestly and an eye check kept mandatory; (8) a satellite base (Sentinel-2 cloudless by EOX, CC BY 4.0, credit always on screen) is the default for location beats and map shots, with a route-contrast sub-rule (bright red-orange route lines with a dark halo over satellite texture). The full map-motion reference ships as `references/peta-gerak.md` with a worked spec example, and the satellite pipeline lands in the scripts (`peta_gerak.py` satellite base + `siapkan_satelit.py`); `rencana_cek.py` and the St. Helens example are updated to match.
 - **1.1.0** (2026-12-03) — documentary-mode second round, from a
   three-lens review of the family's own productions: new §3a rhythm &
   motion planning (`gerak` / `peran_ritme` plan columns, bimodal rhythm

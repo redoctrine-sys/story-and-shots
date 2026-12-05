@@ -52,6 +52,67 @@ is legal only with a written reason. PETA-GERAK / SKEMA-GERAK are [T]
 (hypotheses, not yet proven in a production that passed G-HUMAN); classes,
 devices and lint are proven on St. Helens. (perbaikan C2/A1-A3-A4, 2026-12-03)
 
+Documentary mode also plans **reconstructions** (Rute REKONSTRUKSI in
+`references/mode-dokumenter.md`): beats whose event, mechanism, or space
+must be rebuilt because no footage of it exists or can be reached are
+planned as named reconstruction shots with one of two engines —
+PARALLAX-2.5D for flat material (photos/illustrations) or THREEJS-3D for
+scenes in space (orbiting camera, acting objects) — with a locked honesty
+label and a per-shot `rekonstruksi` spec field. The route is [T]:
+capability-proven on short test clips, not yet in a production that
+passed G-HUMAN. (rekonstruksi v1, 2026-12-03)
+
+Documentary planning is **tool-aware** (Sadar-alat in
+`references/mode-dokumenter.md`): every shot names its concrete execution
+method from the chain's real capability inventory (`metode`: FOOTAGE-CARI,
+PETA-VEKTOR / PETA-GERAK / PETA-SATELIT, SKEMA-GERAK, PARALLAX-2.5D,
+THREEJS-3D, GEMINI-GENERATE, …) and who actually executes it
+(`pengeksekusi`) — GEMINI-GENERATE is always executed by agen perencana's
+browser hand, never assumed to be runnable by a production agent. A plan
+with an unnamed method on any shot is incomplete (lint `tanpa-metode`).
+(user order, 2026-12-03 21:51)
+
+Documentary mode also binds five **map and schema execution standards**
+(user decisions, 2026-12-04, from the Peraliya v2 G-HUMAN review; they
+continue the same rule set whose items 1–3 live in video-creator §3,
+"Uji klaim & disiplin catatan QC"):
+
+4. **SKEMA radius/zona — titik pusat wajib.** Any graphic that shows a
+   radius or a zone must mark and label its **centre point** — the anchor
+   the geometry refers to. Geometry without a marked centre anchor does
+   not pass.
+5. **PETA-GERAK — zoom order checked on every map shot.** The
+   wide → close zoom sequence (region first, then descend to the site)
+   is verified on **every** map shot, not only the first map shot of a
+   production. A map shot that opens on an in-between framing — regional
+   context unreadable, subject not yet readable — is a deviation.
+6. **SKEMA — uji baca (the read test).** A procedural schema must pass
+   the **read test**: a viewer who sees only the diagram, without the
+   narration, can state what it depicts. Every drawn element corresponds
+   to a named part of the mechanism; empty or decorative elements = fail.
+7. **SKEMA range/comparison charts — staggered labels.** Labels of
+   neighbouring values on a range or comparison graphic must be
+   staggered (two heights and/or leader lines); colliding labels = not
+   deliverable. Honest note: the automated `tabrakan-zona` gate
+   currently has a blind spot (OCR merges stacked text into a single
+   box), so an **eye check on every data graphic remains mandatory**
+   until that gate is fixed.
+8. **PETA — satellite base by default.** The satellite base
+   (Sentinel-2 cloudless by EOX, CC BY 4.0, its credit line always
+   on screen) is the **default base** for location beats and map
+   shots. A diagram-vector base is used only when (a) the satellite
+   view at the needed zoom is too noisy or unreadable, or (b) the
+   shot's content is itself schematic (radius, cross-section,
+   diagram) — a schematic overlay may still sit on top of the
+   satellite base when it stays readable. Google Maps/Earth tiles
+   are **never** used (licence).
+   **Sub-rule — satellite contrast for routes.** On a satellite
+   base, route lines and motion markers along a route use a
+   **striking colour that contrasts against the ground** (bright
+   red-orange, with a dark edge/halo where needed) — the route
+   must read instantly. Thin white or muted lines over satellite
+   texture do not pass.
+
 ## Rules that don't bend
 
 - **Story first, prompts second.** A shot list written before any generation

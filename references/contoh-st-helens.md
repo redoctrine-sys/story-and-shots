@@ -9,19 +9,19 @@ di `naskah.baris`. Naskah acuan: `dokumenter-st-helens/naskah-st-helens.md`
 
 ## Rencana
 
-| Shot | Baris | Jenis | Kelas (rute) | Keputusan |
-|---|---|---|---|---|
-| SH01 | S01 | LOKASI | PETA (`buat`) | Pembuka berbentuk lokasi + pengukuran → peta Washington, posisi gunung + garis ukur lereng utara. |
-| SH02 | S02 | ADEGAN | ARSIP-STILL (`arsip`) | Momen letusan terdokumentasi → foto arsip asli kolom letusan USGS, apa adanya. |
-| SH05 | S05 | LOKASI | PETA (`buat`) | Klaimnya posisi di Pegunungan Cascade → peta, bukan foto gunung. |
-| SH06 | S06 | DATA | ARTEFAK-DATA (`berkas-asli`) | **Seismogram asli.** Perbaikan langsung atas kegagalan produksi: kemarin citra ini digambar ulang menjadi ilustrasi yang salah. |
-| SH07 | S06 | RANGKAIAN | SKEMA (`buat`) | Baris yang sama, shot kedua: perangkat **TL-1980** diperkenalkan — penanda 20 Mar menyala. |
-| SH08 | S07 | RANGKAIAN | ARSIP-STILL (`arsip`) | Event baru (ledakan uap 27 Mar) → foto arsip USGS **dan** TL-1980 kembali, progres ke penanda 27 Mar. |
-| SH19 | S19 | RANGKAIAN | SKEMA (`buat`) | TL-1980 kembali di akhir pekan 17–18 Mei; ironi jadwal rombongan terbaca dari garis waktu yang sama. |
-| SH21 | S21 | DATA | ARTEFAK-DATA (`berkas-asli`) | Gempa 08.32 → rekaman seismograf aslinya lagi; TL-1980 mencapai titik letusan. |
-| SH22 | S22 | RANGKAIAN | ARSIP-STILL (`arsip`) | Runtuhnya lereng → rangkaian foto Rosenquist detik per detik (still arsip sebagai urutan); TL-1980 menandai momen runtuh. |
-| SH32A | S32 | LOKASI | PETA (`buat`) | Beat Danau Spirit dibuka sebagai lokasi: peta danau + posisi penginapan + arah longsoran, sebelum tokohnya tampil. |
-| SH32B | S32 | TOKOH | ARSIP-STILL (`arsip`) | Truman adalah tokoh nyata → foto arsip penginapannya; tidak ada wajah generate untuk orang yang diklaim nyata. |
+| Shot | Baris | Jenis | Kelas (rute) | Metode (pengeksekusi) | Keputusan |
+|---|---|---|---|---|---|
+| SH01 | S01 | LOKASI | PETA (`buat`) | PETA-GERAK (`agen-produksi`) | Pembuka berbentuk lokasi + pengukuran → peta Washington, posisi gunung + garis ukur lereng utara. |
+| SH02 | S02 | ADEGAN | ARSIP-STILL (`arsip`) | ARSIP-STILL (`footage-finder`) | Momen letusan terdokumentasi → foto arsip asli kolom letusan USGS, apa adanya. |
+| SH05 | S05 | LOKASI | PETA (`buat`) | PETA-GERAK (`agen-produksi`) | Klaimnya posisi di Pegunungan Cascade → peta, bukan foto gunung. |
+| SH06 | S06 | DATA | ARTEFAK-DATA (`berkas-asli`) | ARTEFAK-DATA-ASLI (`agen-produksi`) | **Seismogram asli.** Perbaikan langsung atas kegagalan produksi: kemarin citra ini digambar ulang menjadi ilustrasi yang salah. |
+| SH07 | S06 | RANGKAIAN | SKEMA (`buat`) | SKEMA-GERAK (`agen-produksi`) | Baris yang sama, shot kedua: perangkat **TL-1980** diperkenalkan — penanda 20 Mar menyala. |
+| SH08 | S07 | RANGKAIAN | ARSIP-STILL (`arsip`) | ARSIP-STILL (`footage-finder`) | Event baru (ledakan uap 27 Mar) → foto arsip USGS **dan** TL-1980 kembali, progres ke penanda 27 Mar. |
+| SH19 | S19 | RANGKAIAN | SKEMA (`buat`) | SKEMA-GERAK (`agen-produksi`) | TL-1980 kembali di akhir pekan 17–18 Mei; ironi jadwal rombongan terbaca dari garis waktu yang sama. |
+| SH21 | S21 | DATA | ARTEFAK-DATA (`berkas-asli`) | ARTEFAK-DATA-ASLI (`agen-produksi`) | Gempa 08.32 → rekaman seismograf aslinya lagi; TL-1980 mencapai titik letusan. |
+| SH22 | S22 | RANGKAIAN | ARSIP-STILL (`arsip`) | ARSIP-STILL (`footage-finder`) | Runtuhnya lereng → rangkaian foto Rosenquist detik per detik (still arsip sebagai urutan); TL-1980 menandai momen runtuh. |
+| SH32A | S32 | LOKASI | PETA (`buat`) | PETA-GERAK (`agen-produksi`) | Beat Danau Spirit dibuka sebagai lokasi: peta danau + posisi penginapan + arah longsoran, sebelum tokohnya tampil. |
+| SH32B | S32 | TOKOH | ARSIP-STILL (`arsip`) | ARSIP-STILL (`footage-finder`) | Truman adalah tokoh nyata → foto arsip penginapannya; tidak ada wajah generate untuk orang yang diklaim nyata. |
 
 Perangkat terdaftar: **TL-1980** "Garis waktu kebangkitan St. Helens 1980"
 — diperkenalkan di SH07, kemunculan SH07 · SH08 · SH19 · SH21 · SH22,
